@@ -295,29 +295,29 @@
       caption: { x: .50, y: .335, size: .48, align: "center", textSize: "medium" },
       arrow: { start: { x: .68, y: box.y - .018 }, end: { x: .74, y: box.y + .055 }, curve: .32, layer: "around" },
       dots: [
-        { x: box.x - .025, y: box.y + .10, size: .095, layer: "front", color: "accent" },
-        { x: box.x + box.w * .30, y: box.y + .11, size: .075, layer: "front", color: "accent" },
-        { x: box.x + box.w + .025, y: box.y + box.h * .54, size: .088, layer: "front", color: "accent" },
-        { x: box.x + box.w * .62, y: box.y + box.h + .025, size: .070, layer: "front", color: "accent" },
-        { x: box.x + .02, y: box.y + box.h * .78, size: .048, layer: "around", color: "main" }
+        { x: box.x - .025, y: box.y + .10, size: .080, layer: "front", color: "accent" },
+        { x: box.x + box.w * .30, y: box.y + .11, size: .065, layer: "front", color: "accent" },
+        { x: box.x + box.w + .025, y: box.y + box.h * .54, size: .078, layer: "front", color: "accent" },
+        { x: box.x + box.w * .62, y: box.y + box.h + .025, size: .064, layer: "front", color: "accent" },
+        { x: box.x + .02, y: box.y + box.h * .78, size: .045, layer: "around", color: "main" }
       ]
     };
     return {
-      paper: { x: mx(box.x + box.w * .91), y: box.y + box.h * .25, size: .32, layer: "behind" },
+      paper: { x: box.x + box.w * (mirror ? .09 : .91), y: box.y + box.h * .25, size: .32, layer: "behind" },
       textPaper: { x: mirror ? .23 : .77, y: .405, size: .28, layer: "behind" },
       tape: { x: box.x + box.w * .47, y: box.y + .012, size: .18, rotation: mirror ? 8 : -8, layer: "front" },
       lineart: { x: mirror ? .16 : .84, y: .84, size: .20, layer: "around" },
       kicker: { x: mirror ? .23 : .77, y: .285, size: .28, align: "left", textSize: "small" },
       date: { x: mirror ? .23 : .77, y: .385, size: .30, align: "left", textSize: "date" },
       caption: { x: mirror ? .23 : .77, y: .52, size: .32, align: "left", textSize: "medium" },
-      arrow: { start: { x: mirror ? box.x - .005 : box.x + box.w + .005, y: box.y + box.h * .73 },
-        end: { x: mirror ? .32 : .68, y: .65 }, curve: mirror ? -.26 : .26, layer: "around" },
+      arrow: { start: { x: mirror ? box.x - .005 : box.x + box.w + .005, y: .63 },
+        end: { x: mirror ? .32 : .68, y: .68 }, curve: mirror ? -.38 : .38, layer: "around" },
       dots: [
         { x: mx(box.x - .02), y: box.y + box.h * .17, size: .080, layer: "front", color: "accent" },
         { x: mx(box.x + box.w * .38), y: box.y + box.h * .17, size: .065, layer: "front", color: "accent" },
-        { x: mx(box.x + box.w + .025), y: box.y + box.h * .58, size: .078, layer: "front", color: "accent" },
+        { x: mx(box.x + box.w + .02), y: box.y + box.h * .90, size: .078, layer: "front", color: "accent" },
         { x: mx(box.x + box.w * .60), y: box.y + box.h + .025, size: .064, layer: "front", color: "accent" },
-        { x: mx(box.x + .015), y: box.y + box.h * .77, size: .045, layer: "around", color: "main" }
+        { x: mx(box.x + .04), y: box.y + box.h * .88, size: .045, layer: "around", color: "main" }
       ]
     };
   }
@@ -1078,9 +1078,15 @@
       var name = nodes[i].getAttribute("data-layout"), data = layoutData(name), c = nodes[i].querySelector("canvas");
       var size = sizes[state.format];
       c.width = 144; c.height = Math.round(144 * size[1] / size[0]);
+      var previewScale = Math.min(91 / c.height, (nodes[i].clientWidth || 144) / c.width);
+      c.style.width = Math.round(c.width * previewScale) + "px";
+      c.style.height = Math.round(c.height * previewScale) + "px";
+      var fullSize = document.createElement("canvas");
+      fullSize.width = size[0]; fullSize.height = size[1];
       var stickers = JSON.parse(JSON.stringify(state.stickers.filter(function (s) { return s.generated; })));
       placeGeneratedComposition(stickers, name, data.box);
-      drawScene(c.getContext("2d"), c.width, c.height, data.box, stickers, state.background, false);
+      drawScene(fullSize.getContext("2d"), fullSize.width, fullSize.height, data.box, stickers, state.background, false);
+      c.getContext("2d").drawImage(fullSize, 0, 0, c.width, c.height);
     }
   }
   function renderPatternTiles() {

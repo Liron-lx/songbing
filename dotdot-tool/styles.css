@@ -374,6 +374,7 @@ body { background: #f7f6f3; }
 .context-actions { border: 1px solid #d9d4ce; border-radius: 3px; box-shadow: 0 2px 10px #261d170d; }
 .context-action-row button { border-radius: 2px; color: #514943; }
 .context-action-row button:active { background: #f3f1ed; }
+.preview-tile canvas { width: auto; max-width: 100%; height: 91px; margin-inline: auto; }
 .save-button { width: 44px; height: 44px; border: 0; border-radius: 0; background: transparent; color: #342a24; }
 .save-button:hover { background: #f6f4f0; }
 .save-button:focus-visible { outline: 2px solid #78685c; outline-offset: 2px; }
