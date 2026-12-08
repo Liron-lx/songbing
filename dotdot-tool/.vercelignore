@@ -1,0 +1,6 @@
+worker/.dev.vars
+worker/.dev.vars.*
+worker/.wrangler/
+ai-config.local.js
+.env
+.env.*

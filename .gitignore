@@ -1,0 +1,22 @@
+.DS_Store
+
+# Local-only API credentials and endpoint overrides.
+.env
+.env.*
+!.env.example
+dotdot-tool/ai-config.local.js
+dotdot-tool/worker/.dev.vars
+
+# This Git repository is for the shareable Demo only.
+/*
+!/.github/
+!/.github/**
+!/.gitignore
+!/README.md
+!/手帐素材整理.md
+!/dotdot-tool/
+!/dotdot-tool/**
+
+# Keep local credentials and endpoint overrides out of the shareable Pages artifact.
+/dotdot-tool/worker/.dev.vars
+/dotdot-tool/ai-config.local.js

@@ -1,0 +1,7 @@
+name = "dotdot-image-recognition"
+main = "index.mjs"
+compatibility_date = "2026-12-01"
+
+[vars]
+MODEL_ID = "qwen3.8-flash"
+ALLOWED_ORIGINS = "http://localhost:4173,http://127.0.0.1:4173"

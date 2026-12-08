@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#fffefc" />
+  <title>松饼</title>
+  <link rel="stylesheet" href="./styles.css?v=15" />
+  <script src="./assets/scrapbook/catalog.js?v=2" defer></script>
+  <script src="./assets/generated-materials/catalog.js?v=1" defer></script>
+  <script src="./material-sheet.js?v=1" defer></script>
+  <script src="./ai-config.js?v=4" defer></script>
+  <script src="./app.js?v=17" defer></script>
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="topbar">
+      <div class="brand" aria-label="松饼"><img class="brand-logo" src="./assets/songbing-logo.svg?v=6" alt="" aria-hidden="true" /><span>松饼</span></div>
+      <div class="header-actions" id="header-actions" hidden>
+        <button id="undo-button" class="icon-button undo-button" type="button" aria-label="撤销" title="撤销"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 14 5 10l4-4"/><path d="M5 10h8a6 6 0 0 1 0 12h-2"/></svg></button>
+        <button id="save-button" class="icon-button save-button" type="button" aria-label="保存图片" title="保存图片"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m0 0 5-5m-5 5-5-5"/><path d="M5 16v4h14v-4"/></svg></button>
+      </div>
+    </header>
+
+    <main class="main-stage" id="main-stage">
+      <div class="canvas-wrap" id="canvas-wrap">
+        <canvas id="art-canvas" width="720" height="960" aria-label="拼贴作品画布"></canvas>
+        <div id="context-actions" class="context-actions" hidden>
+          <div id="sticker-actions" class="context-action-row" hidden>
+            <button data-action="duplicate" type="button" aria-label="复制贴纸" title="复制贴纸"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg><small>复制</small></button>
+            <button data-action="backward" type="button" aria-label="贴纸后移一层" title="贴纸后移一层"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14m-6-6 6 6 6-6"/><path d="M5 4h14"/></svg><small>后移</small></button>
+            <button data-action="forward" type="button" aria-label="贴纸前移一层" title="贴纸前移一层"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/><path d="M5 20h14"/></svg><small>前移</small></button>
+            <button data-action="rotate" type="button" aria-label="旋转贴纸" title="旋转贴纸"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2.3 5.7"/><path d="M4 5v6h6"/></svg><small>旋转</small></button>
+            <button data-action="mirror" type="button" aria-label="镜像贴纸" title="镜像贴纸"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v18M9 7l-5 5 5 5m6-10 5 5-5 5"/></svg><small>镜像</small></button>
+            <button data-action="delete" type="button" aria-label="删除贴纸" title="删除贴纸"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><small>删除</small></button>
+          </div>
+          <div id="photo-actions" class="context-action-row" hidden>
+            <label class="context-file-action file-picker" title="更换照片" aria-label="更换照片"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m5 17 5-5 3 3 2-2 4 4"/></svg><small>换图</small><input id="replace-photo-input" type="file" accept="image/*" aria-label="更换照片" /></label>
+            <button data-action="crop" type="button" aria-label="裁剪照片" title="裁剪照片"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3v13a2 2 0 0 0 2 2h12M3 7h13a2 2 0 0 1 2 2v12"/></svg><small id="crop-action-label">裁剪</small></button>
+            <button data-action="reset-photo" type="button" aria-label="复位照片" title="复位照片"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2.3 5.7"/><path d="M4 5v6h6"/></svg><small>复位</small></button>
+          </div>
+        </div>
+        <div id="crop-options" class="crop-options" role="group" aria-label="裁剪比例" hidden>
+          <button class="is-active" data-crop="free" type="button">自由</button><button data-crop="original" type="button">原图</button><button data-crop="square" type="button">1:1</button><button data-crop="portrait" type="button">3:4</button><button data-crop="wide" type="button">16:9</button>
+        </div>
+        <div class="empty-state" id="empty-state">
+          <div class="empty-graphic" aria-hidden="true"><span class="sample-paper"></span><span class="sample-photo"></span><span class="sample-tape"></span><span class="sample-spark">✳</span><span class="sample-caption">a little day</span></div>
+          <h1>把喜欢的照片，<br />拼成一页手帐。</h1>
+          <label id="start-button" class="start-button file-picker">选择一张照片 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg><input id="photo-input" type="file" accept="image/*" aria-label="选择照片" /></label>
+        </div>
+      </div>
+      <div id="stage-hint" class="stage-hint" hidden>点选照片或贴纸，单指移动 · 双指缩放</div>
+    </main>
+
+    <section class="scheme-screen" id="scheme-screen" aria-label="选择整套配色" hidden>
+      <div class="scheme-heading"><div><h1>挑一组喜欢的颜色</h1><p>从照片颜色出发，搭配画布和装饰</p></div><button id="scheme-back" class="scheme-back" type="button" hidden>返回编辑</button></div>
+      <div class="scheme-preview"><canvas id="scheme-canvas" width="720" height="960" aria-label="配色预览"></canvas></div>
+      <div class="scheme-main-color"><span>照片主色</span><div id="photo-swatches" class="swatches" role="group" aria-label="照片主色"></div></div>
+      <div id="scheme-options" class="scheme-options" role="group" aria-label="推荐配色方案"></div>
+      <button id="scheme-next" class="scheme-next" type="button">用这组颜色开始 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
+    </section>
+
+    <section class="creation-mode" id="creation-mode" aria-label="选择拼贴推荐方式" hidden>
+      <img id="creation-photo" class="creation-photo" alt="刚选择的照片" />
+      <div class="creation-mode-actions">
+        <button id="recognize-first" class="creation-choice creation-choice-primary" type="button"><span><strong>识别图片内容</strong><small>按照片主题匹配手帐素材</small></span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
+        <button id="recommend-by-color" class="creation-choice" type="button"><span><strong>按颜色推荐</strong><small>只根据照片色彩搭配，直接开始</small></span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
+      </div>
+      <p id="creation-status" class="creation-status" role="status" hidden></p>
+      <button id="skip-generation" class="generation-skip" type="button" hidden>先用已有素材开始</button>
+      <button id="creation-back" class="creation-back" type="button">重新选择照片</button>
+    </section>
+
+    <div class="editor-bottom" id="editor-bottom" hidden>
+      <section class="tool-sheet" id="tool-sheet" aria-label="编辑选项" hidden>
+        <div class="sheet-head"><div class="sheet-heading"><button id="sheet-back" class="sheet-back" type="button" aria-label="返回基础设置" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></svg></button><div><span class="sheet-kicker" id="sheet-kicker">01 / STYLE</span><h2 id="sheet-title">构图</h2></div></div><button id="close-sheet" class="close-sheet" type="button" aria-label="收起面板"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button></div>
+
+        <div class="sheet-panel" data-panel="layout">
+          <div class="tile-row" id="layout-tiles" role="group" aria-label="构图方案">
+            <button class="preview-tile is-active" data-layout="left" type="button" aria-label="主图偏左"><canvas width="72" height="90"></canvas></button>
+            <button class="preview-tile" data-layout="right" type="button" aria-label="主图偏右"><canvas width="72" height="90"></canvas></button>
+            <button class="preview-tile" data-layout="lower" type="button" aria-label="主图居中偏下"><canvas width="72" height="90"></canvas></button>
+          </div>
+          <div class="scheme-reopen"><span>当前配色 · <strong id="selected-scheme-name">同色</strong></span><button id="rechoose-scheme" type="button">重选配色 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button></div>
+        </div>
+
+        <div class="sheet-panel" data-panel="background" hidden>
+          <div id="background-basic">
+            <div class="mini-label">选择背景效果</div>
+            <div class="pattern-row" id="pattern-row" role="group" aria-label="背景图案">
+            <button class="pattern-tile is-active" data-pattern="dots" type="button"><canvas width="56" height="56"></canvas><span>波点</span></button>
+            <button class="pattern-tile" data-pattern="offset" type="button"><canvas width="56" height="56"></canvas><span>错位</span></button>
+            <button class="pattern-tile" data-pattern="halftone" type="button"><canvas width="56" height="56"></canvas><span>半调</span></button>
+            <button class="pattern-tile" data-pattern="stripes" type="button"><canvas width="56" height="56"></canvas><span>条纹</span></button>
+            <button class="pattern-tile" data-pattern="stars" type="button"><canvas width="56" height="56"></canvas><span>星星</span></button>
+            <button class="pattern-tile" data-pattern="hearts" type="button"><canvas width="56" height="56"></canvas><span>爱心</span></button>
+            <button class="pattern-tile" data-pattern="solid" type="button"><canvas width="56" height="56"></canvas><span>纯色</span></button>
+            </div>
+            <button id="background-advanced-open" class="detail-link" type="button">调整图案与颜色 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
+          </div>
+          <div id="background-advanced" hidden>
+            <div class="option-row"><span class="mini-label">图案</span><div class="chips" role="group" aria-label="背景图案形状"><button class="chip" data-background-shape="circle" type="button">圆点</button><button class="chip" data-background-shape="sparkle" type="button">四角星</button><button class="chip" data-background-shape="star8" type="button">八角星</button><button class="chip" data-background-shape="star" type="button">五角星</button><button class="chip" data-background-shape="heart" type="button">爱心</button></div></div>
+            <div id="background-pattern-controls">
+              <label class="range-row"><span>图案大小</span><input id="background-size" type="range" min="6" max="36" value="16" aria-label="背景图案大小" /><output id="background-size-value">16</output></label>
+              <label class="range-row"><span>密度</span><input id="background-density" type="range" min="12" max="36" value="23" aria-label="背景图案密度" /><output id="background-density-value">23</output></label>
+            </div>
+            <div class="color-editor"><label>背景色<input id="background-color" type="color" aria-label="自定义背景色" /></label><label>图案色<input id="pattern-color" type="color" aria-label="自定义背景图案色" /></label></div>
+          </div>
+        </div>
+
+        <div class="sheet-panel" data-panel="sticker" hidden>
+          <div id="sticker-basic">
+            <div class="material-tabs" role="tablist" aria-label="素材分类">
+              <button id="scrapbook-material-tab" class="material-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="scrapbook-material-panel">手帐素材 <span id="material-count"></span></button>
+              <button id="basic-material-tab" class="material-tab" type="button" role="tab" aria-selected="false" aria-controls="basic-material-panel">基础素材</button>
+              <button id="arrow-material-tab" class="material-tab" type="button" role="tab" aria-selected="false" aria-controls="arrow-material-panel">手绘箭头</button>
+            </div>
+            <div id="scrapbook-material-panel" class="material-tab-panel" role="tabpanel" aria-labelledby="scrapbook-material-tab">
+              <div class="material-filters" id="material-filters" role="group" aria-label="筛选手帐素材">
+                <button type="button" class="material-filter is-active" data-material-filter="全部">全部</button>
+                <button id="session-material-filter" type="button" class="material-filter" data-material-filter="本次生成" hidden>本次生成</button>
+                <button type="button" class="material-filter" data-material-filter="雪天散步">雪天散步</button>
+                <button type="button" class="material-filter" data-material-filter="海边傍晚">海边傍晚</button>
+                <button type="button" class="material-filter" data-material-filter="纸张">纸张</button>
+                <button type="button" class="material-filter" data-material-filter="胶带">胶带</button>
+                <button type="button" class="material-filter" data-material-filter="夹子">夹子</button>
+                <button type="button" class="material-filter" data-material-filter="线稿">线稿</button>
+                <button type="button" class="material-filter" data-material-filter="文字">文字</button>
+              </div>
+              <div class="preset-row material-row" id="material-row" role="group" aria-label="手帐素材"></div>
+            </div>
+            <div id="basic-material-panel" class="material-tab-panel" role="tabpanel" aria-labelledby="basic-material-tab" hidden>
+              <div class="preset-row" id="preset-row" role="group" aria-label="基础素材"></div>
+            </div>
+            <div id="arrow-material-panel" class="material-tab-panel" role="tabpanel" aria-labelledby="arrow-material-tab" hidden>
+              <button id="add-arrow" class="add-text secondary sticker-arrow-action" type="button">添加手绘箭头</button>
+            </div>
+            <button id="sticker-advanced-open" class="detail-link" type="button" hidden>调整贴纸样式 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
+          </div>
+          <div id="sticker-advanced" hidden>
+          <div class="sticker-controls" id="sticker-controls">
+            <div class="selected-line"><span id="selected-sticker-name">已选素材</span><span>拖动 · 双指缩放</span></div>
+            <div class="option-row"><span class="mini-label">形状</span><div class="chips" role="group" aria-label="贴纸形状"><button class="chip" data-shape="star" type="button">五角星</button><button class="chip" data-shape="sparkle" type="button">四角星</button><button class="chip" data-shape="star8" type="button">八角星</button><button class="chip" data-shape="heart" type="button">爱心</button><button class="chip" data-shape="circle" type="button">圆</button><button class="chip" data-shape="patch" type="button">方</button><button class="chip" data-shape="ribbon" type="button">斜贴</button><button class="chip" data-shape="question" type="button">问号</button></div></div>
+            <div class="option-row"><span class="mini-label">填充</span><div class="chips" role="group" aria-label="贴纸填充"><button class="chip" data-fill="dots" type="button">波点</button><button class="chip" data-fill="halftone" type="button">半调</button><button class="chip" data-fill="stars" type="button">星星</button><button class="chip" data-fill="hearts" type="button">爱心</button><button class="chip" data-fill="solid" type="button">纯色</button></div></div>
+            <label class="range-row"><span>图案大小</span><input id="dot-size" type="range" min="8" max="55" value="30" aria-label="贴纸图案大小" /><output id="dot-size-value">30</output></label>
+            <label class="range-row"><span>密度</span><input id="dot-density" type="range" min="8" max="28" value="17" aria-label="贴纸图案密度" /><output id="dot-density-value">17</output></label>
+            <div class="sticker-color-row"><span class="mini-label">颜色</span><div class="chips" role="group" aria-label="贴纸颜色"><button class="chip is-active" data-sticker-color="main" type="button">主色</button><button class="chip" data-sticker-color="accent" type="button">跳色</button><button class="chip" data-sticker-color="dark" type="button">深色</button></div><label class="color-pick"><input id="sticker-custom-color" type="color" aria-label="自定义贴纸颜色" /></label></div>
+          </div>
+          </div>
+        </div>
+
+        <div class="sheet-panel" data-panel="text" hidden>
+          <div class="text-editor">
+            <label for="text-content">文字内容</label>
+            <textarea id="text-content" rows="2" maxlength="120" placeholder="输入想放在画布上的文字"></textarea>
+            <div class="text-size-control"><span>对齐</span><div class="chips" role="group" aria-label="文字对齐"><button class="chip is-active" data-text-align="left" type="button">左</button><button class="chip" data-text-align="center" type="button">中</button><button class="chip" data-text-align="right" type="button">右</button></div></div>
+            <div class="text-size-control"><span>字号</span><div class="chips" role="group" aria-label="文字字号"><button class="chip" data-text-size="small" type="button">小</button><button class="chip is-active" data-text-size="medium" type="button">中</button><button class="chip" data-text-size="large" type="button">大</button></div></div>
+            <button id="add-text" class="add-text" type="button">添加到画布</button>
+          </div>
+        </div>
+
+        <div class="sheet-panel" data-panel="format" hidden>
+          <div class="mini-label">导出画幅</div>
+          <div class="format-row" role="group" aria-label="导出画幅"><button class="format-tile is-active" data-format="portrait" type="button"><span class="format-icon portrait"></span><strong>3:4</strong><small>小红书图</small></button><button class="format-tile" data-format="square" type="button"><span class="format-icon square"></span><strong>1:1</strong><small>方图</small></button><button class="format-tile" data-format="wallpaper" type="button"><span class="format-icon wallpaper"></span><strong>9:16</strong><small>手机壁纸</small></button></div>
+        </div>
+      </section>
+
+      <nav class="tool-bar" aria-label="编辑工具">
+        <button class="tool-tab" data-tool="layout" type="button"><svg class="tool-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 9h16M9 9v11m6-11v11"/></svg><span>构图</span></button>
+        <button class="tool-tab" data-tool="background" type="button"><svg class="tool-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 4v16"/></svg><span>背景</span></button>
+        <button class="tool-tab" data-tool="sticker" type="button"><svg class="tool-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m12 3 2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3Z"/></svg><span>贴纸</span></button>
+        <button class="tool-tab" data-tool="text" type="button"><svg class="tool-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M12 6v13m-4 0h8"/></svg><span>文字</span></button>
+        <button class="tool-tab" data-tool="format" type="button"><svg class="tool-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="1.5"/><path d="M10 18h4"/></svg><span>画幅</span></button>
+      </nav>
+    </div>
+
+    <dialog id="recognition-consent" class="recognition-consent" aria-labelledby="recognition-consent-title">
+      <div class="consent-kicker"><span aria-hidden="true">✳</span> 识图与素材生成 · 隐私说明</div>
+      <h2 id="recognition-consent-title">用这张照片开始？</h2>
+      <p class="consent-intro">确认后，照片会上传用于识别；识别摘要和配色会用于生成一组手帐素材。</p>
+      <dl class="consent-details">
+        <div><dt>照片</dt><dd>经松饼的 Vercel 服务发给阿里云百炼 Qwen，仅用于识别可见内容</dd></div>
+        <div><dt>生成</dt><dd>识别摘要和照片配色经服务端发给 OpenAI 生成素材；不再次发送原照片</dd></div>
+        <div><dt>数据处理</dt><dd>本产品不保存或公开照片；第三方处理和留存分别参见<a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer">Vercel</a>、<a href="https://www.alibabacloud.com/help/zh/model-studio/data-retention-policy" target="_blank" rel="noopener noreferrer">百炼</a>与<a href="https://developers.openai.com/api/docs/guides/your-data" target="_blank" rel="noopener noreferrer">OpenAI</a>的说明</dd></div>
+      </dl>
+      <p class="consent-note">请勿上传包含证件、隐私或其他敏感信息的照片。</p>
+      <div class="consent-actions"><button id="recognition-cancel" class="consent-cancel" type="button">取消</button><button id="recognition-confirm" class="consent-confirm" type="button">识别并生成</button></div>
+    </dialog>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+</body>
+</html>
