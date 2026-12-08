@@ -457,3 +457,79 @@ body { overflow: hidden; }
   .tool-sheet { max-height: 42dvh; }
   .tool-sheet.is-expanded { max-height: 50dvh; }
 }
+
+/* Shared floating controls for editable canvas objects. */
+.context-actions:not(.is-photo) {
+  transform: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  pointer-events: none;
+}
+.context-actions.is-photo {
+  width: max-content;
+  height: auto;
+  padding: 3px;
+  border: 1px solid #d9d4ce;
+  border-radius: 3px;
+  background: #fffefc;
+  box-shadow: 0 2px 10px #261d170d;
+  transform: translateX(-50%);
+}
+.sticker-selection-controls { position: absolute; inset: 0; pointer-events: none; }
+.selection-control {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid #d7d4cf;
+  border-radius: 50%;
+  background: rgba(255,255,255,.97);
+  color: #25221f;
+  box-shadow: 0 1px 3px #29211c26;
+  pointer-events: auto;
+}
+.selection-control svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.selection-control span { font-size: 16px; font-weight: 700; line-height: 1; }
+.selection-edit { left: 0; top: 0; transform: translate(-50%,-50%); }
+.selection-delete { right: 0; top: 0; transform: translate(50%,-50%); }
+.selection-duplicate { left: 0; bottom: 0; transform: translate(-50%,50%); }
+.selection-rotate { right: 0; bottom: 0; transform: translate(50%,50%); }
+.selection-more-button { left: 0; top: 50%; transform: translate(-50%,-50%); }
+.selection-control:active { background: #f3eee8; }
+.selection-delete { color: #292521; }
+.selection-more-menu {
+  position: absolute;
+  z-index: 4;
+  top: 50%;
+  left: 12px;
+  width: max-content;
+  min-width: 148px;
+  padding: 6px;
+  border: 1px solid #ffffff30;
+  border-radius: 12px;
+  background: rgba(43,39,36,.90);
+  box-shadow: 0 8px 24px #211b1750;
+  transform: translateY(-50%);
+  pointer-events: auto;
+  backdrop-filter: blur(8px);
+}
+.selection-more-menu button {
+  display: block;
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 11px;
+  border-radius: 7px;
+  background: transparent;
+  color: #fff;
+  text-align: left;
+  font-size: 12px;
+}
+.selection-more-menu button:active { background: #ffffff20; }
+.selection-more-menu button:disabled { opacity: .4; }
+.context-actions.is-arrow .selection-rotate { display: none; }

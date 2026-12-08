@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#fffefc" />
   <title>松饼</title>
-  <link rel="stylesheet" href="./styles.css?v=16" />
+  <link rel="stylesheet" href="./styles.css?v=17" />
   <script src="./assets/scrapbook/catalog.js?v=2" defer></script>
   <script src="./assets/generated-materials/catalog.js?v=1" defer></script>
   <script src="./material-sheet.js?v=1" defer></script>
   <script src="./ai-config.js?v=4" defer></script>
-  <script src="./app.js?v=20" defer></script>
+  <script src="./app.js?v=21" defer></script>
 </head>
 <body>
   <div class="app" id="app">
@@ -26,13 +26,17 @@
       <div class="canvas-wrap" id="canvas-wrap">
         <canvas id="art-canvas" width="720" height="960" aria-label="拼贴作品画布"></canvas>
         <div id="context-actions" class="context-actions" hidden>
-          <div id="sticker-actions" class="context-action-row" hidden>
-            <button data-action="duplicate" type="button" aria-label="复制贴纸" title="复制贴纸"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg><small>复制</small></button>
-            <button data-action="backward" type="button" aria-label="贴纸后移一层" title="贴纸后移一层"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14m-6-6 6 6 6-6"/><path d="M5 4h14"/></svg><small>后移</small></button>
-            <button data-action="forward" type="button" aria-label="贴纸前移一层" title="贴纸前移一层"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/><path d="M5 20h14"/></svg><small>前移</small></button>
-            <button data-action="rotate" type="button" aria-label="旋转贴纸" title="旋转贴纸"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2.3 5.7"/><path d="M4 5v6h6"/></svg><small>旋转</small></button>
-            <button data-action="mirror" type="button" aria-label="镜像贴纸" title="镜像贴纸"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v18M9 7l-5 5 5 5m6-10 5 5-5 5"/></svg><small>镜像</small></button>
-            <button data-action="delete" type="button" aria-label="删除贴纸" title="删除贴纸"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><small>删除</small></button>
+          <div id="sticker-actions" class="sticker-selection-controls" hidden>
+            <button class="selection-control selection-edit" data-action="edit" type="button" aria-label="编辑贴纸" title="编辑"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 16.8 0 3.2 3.2 0L19 8.2 15.8 5 4 16.8Z"/><path d="m13.8 7 3.2 3.2"/></svg></button>
+            <button class="selection-control selection-delete" data-action="delete" type="button" aria-label="删除贴纸" title="删除"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
+            <button class="selection-control selection-duplicate" data-action="duplicate" type="button" aria-label="复制贴纸" title="复制"><span>+1</span></button>
+            <button class="selection-control selection-rotate" data-action="rotate" type="button" aria-label="旋转贴纸" title="旋转"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2.3 5.7"/><path d="M4 5v6h6"/></svg></button>
+            <button class="selection-control selection-more-button" data-action="more" type="button" aria-label="更多贴纸操作" aria-expanded="false" aria-controls="sticker-more-actions" title="更多"><span aria-hidden="true">•••</span></button>
+            <div id="sticker-more-actions" class="selection-more-menu" hidden>
+              <button data-action="mirror" type="button">翻转</button>
+              <button data-action="backward" type="button">下移一层</button>
+              <button data-action="forward" type="button">上移一层</button>
+            </div>
           </div>
           <div id="photo-actions" class="context-action-row" hidden>
             <label class="context-file-action file-picker" title="更换照片" aria-label="更换照片"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m5 17 5-5 3 3 2-2 4 4"/></svg><small>换图</small><input id="replace-photo-input" type="file" accept="image/*" aria-label="更换照片" /></label>
@@ -135,7 +139,6 @@
               <div class="preset-row" id="preset-row" role="group" aria-label="基础素材"></div>
             </div>
             <div id="arrow-material-panel" class="material-tab-panel" role="tabpanel" aria-labelledby="arrow-material-tab" hidden>
-              <button id="add-arrow" class="add-text secondary sticker-arrow-action" type="button">添加手绘箭头</button>
             </div>
             <button id="sticker-advanced-open" class="detail-link" type="button" hidden>调整贴纸样式 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
           </div>
@@ -154,7 +157,7 @@
         <div class="sheet-panel" data-panel="text" hidden>
           <div class="text-editor">
             <textarea id="text-content" rows="1" maxlength="120" aria-label="画布文字" placeholder="点击输入文字"></textarea>
-            <div class="text-size-control"><span>字号</span><div class="chips" role="group" aria-label="文字字号"><button class="chip" data-text-size="small" type="button">小</button><button class="chip is-active" data-text-size="medium" type="button">中</button><button class="chip" data-text-size="large" type="button">大</button></div></div>
+            <div class="text-size-control"><span>字号</span><div class="chips" role="group" aria-label="文字字号"><button class="chip" data-text-size="small" type="button">小</button><button class="chip is-active" data-text-size="medium" type="button">中</button><button class="chip" data-text-size="large" type="button">大</button><button class="chip" data-text-size="date" type="button">日期</button></div></div>
           </div>
         </div>
 

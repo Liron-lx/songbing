@@ -68,7 +68,7 @@
       entry("主色同调", "安静统一", h, h, h + 10, 38, 62),
       entry("邻近配色", "轻轻过渡", h + 23, h + 27, h + 37, 42, 61),
       entry(coolName + "点缀", "一点清新", coolHue, coolHue, coolHue, 28, 68),
-      entry(warmName + "点缀", "一点暖意", warmHue, warmHue, warmHue, 49, 63)
+      entry(warmName + "点缀", "一点暖意", warmHue, warmHue, warmHue, 84, 55)
     ];
   }
   function palette() {
@@ -76,6 +76,10 @@
     var colors = scheme.colors;
     return { paper: state.backgroundColor || colors.paper, soft: colors.soft, main: colors.main,
       pattern: state.patternColor || colors.pattern, accent: colors.accent, dark: colors.dark };
+  }
+  function defaultSchemeForHue(hue) {
+    var warmPhoto = hue >= 10 && hue <= 55;
+    return warmPhoto ? 2 : 3;
   }
   function resetCustomColors() {
     state.backgroundColor = null; state.patternColor = null;
@@ -168,7 +172,7 @@
     $("sticker-controls").hidden = !!s && (!!s.arrow || s.text !== undefined);
     selectGroup("text-size", s && s.text !== undefined ? s.textSize || state.textSize : state.textSize);
     if (!s) { $("sticker-advanced-open").hidden = true; return; }
-    $("selected-sticker-name").textContent = s.arrow ? "手绘箭头" : s.text !== undefined ? "文字块" : "已选素材";
+    $("selected-sticker-name").textContent = s.arrow ? "手绘箭头" : s.textRole === "date" ? "日期" : s.text !== undefined ? "文字块" : "已选素材";
     var asset = s.assetId && materialById[s.assetId];
     $("sticker-advanced-open").hidden = !s || !!asset || !!s.arrow || s.text !== undefined;
     if (asset) return;
@@ -205,7 +209,7 @@
       b.className = "swatch" + (state.swatch === i ? " is-active" : "");
       b.style.backgroundColor = hsl(h, 70, 52); b.setAttribute("aria-label", "主色 " + (i + 1));
       b.addEventListener("click", function () {
-        state.swatch = i; state.hue = h; state.schemes = makeSchemes(h); state.schemeIndex = 0;
+        state.swatch = i; state.hue = h; state.schemes = makeSchemes(h); state.schemeIndex = defaultSchemeForHue(h);
         resetCustomColors(); syncUi(); render(); renderSchemeOptions(); renderScheme();
       });
       row.appendChild(b);
@@ -282,27 +286,38 @@
     var mirror = layout === "right";
     function mx(x) { return mirror ? 1 - x : x; }
     if (layout === "lower") return {
-      paper: { x: box.x + box.w * .93, y: box.y + box.h * .53, size: .21, layer: "behind" },
-      tape: { x: box.x + box.w * .63, y: box.y + .015, size: .16, rotation: -8, layer: "front" },
-      lineart: { x: box.x + .06, y: box.y + box.h + .07, size: .14, layer: "around" },
-      caption: { x: .50, y: .20, size: .58, align: "center" },
+      paper: { x: box.x + box.w * .91, y: box.y + box.h * .24, size: .32, layer: "behind" },
+      textPaper: { x: .50, y: .225, size: .29, layer: "behind" },
+      tape: { x: box.x + box.w * .46, y: box.y + .012, size: .18, rotation: -8, layer: "front" },
+      lineart: { x: .16, y: .84, size: .20, layer: "around" },
+      kicker: { x: .50, y: .125, size: .30, align: "center", textSize: "small" },
+      date: { x: .50, y: .225, size: .34, align: "center", textSize: "date" },
+      caption: { x: .50, y: .335, size: .48, align: "center", textSize: "medium" },
+      arrow: { start: { x: .68, y: box.y - .018 }, end: { x: .74, y: box.y + .055 }, curve: .32, layer: "around" },
       dots: [
-        { x: box.x - .025, y: box.y + .12, size: .072, layer: "front", color: "accent" },
-        { x: box.x + box.w + .035, y: box.y + box.h * .52, size: .052, layer: "front", color: "main" },
-        { x: box.x + box.w * .18, y: box.y + box.h + .065, size: .032, layer: "around", color: "accent" },
-        { x: box.x + box.w * .91, y: box.y + box.h + .12, size: .024, layer: "around", color: "main" }
+        { x: box.x - .025, y: box.y + .10, size: .095, layer: "front", color: "accent" },
+        { x: box.x + box.w * .30, y: box.y + .11, size: .075, layer: "front", color: "accent" },
+        { x: box.x + box.w + .025, y: box.y + box.h * .54, size: .088, layer: "front", color: "accent" },
+        { x: box.x + box.w * .62, y: box.y + box.h + .025, size: .070, layer: "front", color: "accent" },
+        { x: box.x + .02, y: box.y + box.h * .78, size: .048, layer: "around", color: "main" }
       ]
     };
     return {
-      paper: { x: mx(box.x + box.w * .94), y: box.y + box.h * .55, size: .21, layer: "behind" },
-      tape: { x: mx(box.x + box.w * .60), y: box.y + .015, size: .16, rotation: mirror ? 8 : -8, layer: "front" },
-      lineart: { x: mx(box.x + box.w + .075), y: box.y + box.h * .86, size: .14, layer: "around" },
-      caption: { x: mirror ? .21 : .79, y: .47, size: .34, align: mirror ? "right" : "left" },
+      paper: { x: mx(box.x + box.w * .91), y: box.y + box.h * .25, size: .32, layer: "behind" },
+      textPaper: { x: mirror ? .23 : .77, y: .405, size: .28, layer: "behind" },
+      tape: { x: box.x + box.w * .47, y: box.y + .012, size: .18, rotation: mirror ? 8 : -8, layer: "front" },
+      lineart: { x: mirror ? .16 : .84, y: .84, size: .20, layer: "around" },
+      kicker: { x: mirror ? .23 : .77, y: .285, size: .28, align: "left", textSize: "small" },
+      date: { x: mirror ? .23 : .77, y: .385, size: .30, align: "left", textSize: "date" },
+      caption: { x: mirror ? .23 : .77, y: .52, size: .32, align: "left", textSize: "medium" },
+      arrow: { start: { x: mirror ? box.x - .005 : box.x + box.w + .005, y: box.y + box.h * .73 },
+        end: { x: mirror ? .32 : .68, y: .65 }, curve: mirror ? -.26 : .26, layer: "around" },
       dots: [
-        { x: mx(box.x - .025), y: box.y + box.h * .20, size: .072, layer: "front", color: "accent" },
-        { x: mx(box.x + box.w + .035), y: box.y + box.h * .31, size: .052, layer: "around", color: "main" },
-        { x: mx(box.x + box.w * .87), y: box.y + box.h + .035, size: .032, layer: "front", color: "accent" },
-        { x: mx(box.x + box.w + .10), y: box.y + box.h * .78, size: .024, layer: "around", color: "main" }
+        { x: mx(box.x - .02), y: box.y + box.h * .17, size: .080, layer: "front", color: "accent" },
+        { x: mx(box.x + box.w * .38), y: box.y + box.h * .17, size: .065, layer: "front", color: "accent" },
+        { x: mx(box.x + box.w + .025), y: box.y + box.h * .58, size: .078, layer: "front", color: "accent" },
+        { x: mx(box.x + box.w * .60), y: box.y + box.h + .025, size: .064, layer: "front", color: "accent" },
+        { x: mx(box.x + .015), y: box.y + box.h * .77, size: .045, layer: "around", color: "main" }
       ]
     };
   }
@@ -313,12 +328,29 @@
       var spot = coordinates[s.compositionRole];
       if (s.compositionRole === "dot") spot = coordinates.dots[dotIndex++ % coordinates.dots.length];
       if (!spot) return;
-      s.x = clamp(spot.x, .025, .975); s.y = clamp(spot.y, .035, .965);
-      if (spot.size) s.size = spot.size;
+      if (s.compositionRole === "arrow" && spot.arrow) {
+        s.arrow = JSON.parse(JSON.stringify(spot.arrow));
+        s.x = (spot.arrow.start.x + spot.arrow.end.x) / 2; s.y = (spot.arrow.start.y + spot.arrow.end.y) / 2;
+        s.layer = spot.layer || s.layer; return;
+      }
+      var effectiveSize = spot.size || s.size;
+      var halfX = effectiveSize * .5, halfY = halfX;
+      if (s.assetId && materialImages[s.assetId]) {
+        var img = materialImages[s.assetId], ratio = img.naturalWidth ? img.naturalHeight / img.naturalWidth : 1;
+        halfY = halfX * ratio * sizes[state.format][0] / sizes[state.format][1];
+      } else if (s.text !== undefined) {
+        halfX = Math.min(effectiveSize, .68) * .5;
+        halfY = s.textRole === "date" ? .045 : s.textRole === "kicker" ? .018 : .06;
+      }
+      s.x = clamp(spot.x, halfX + .012, .988 - halfX);
+      s.y = clamp(spot.y, halfY + .018, .982 - halfY);
+      s.size = effectiveSize;
       if (spot.layer) s.layer = spot.layer;
       if (spot.rotation !== undefined) s.rotation = spot.rotation;
       if (spot.color) s.color = spot.color;
       if (spot.align) s.align = spot.align;
+      if (spot.textSize) s.textSize = spot.textSize;
+      if (spot.arrow) s.arrow = JSON.parse(JSON.stringify(spot.arrow));
     });
   }
   function applyLayout(name, shouldRemember) {
@@ -365,16 +397,17 @@
   }
   function fallbackCaption() {
     var captions = [
-      "把生活轻轻写进这一页",
-      "认真生活，慢慢记录",
-      "让这一刻，多停留一会儿",
-      "平常日子，也值得收藏",
-      "给喜欢的生活留一页",
-      "把细碎时光慢慢收好",
-      "在日常里留一处喜欢",
-      "这一页，留给此刻"
+      "把喜欢的片刻\n轻轻收进这一页\n留给以后慢慢翻看",
+      "平凡日子里的光\n也值得认真收藏\n翻开时再慢慢回想",
+      "让细碎的生活\n在这一页停留一会儿\n留住此刻的心情",
+      "把日常写成小小一页\n慢慢看，慢慢记得\n每一刻都有回响"
     ];
     return captions[Math.floor(Math.random() * captions.length)];
+  }
+  function formatJournalDate(date) {
+    var month = String(date.getMonth() + 1).padStart(2, "0");
+    var day = String(date.getDate()).padStart(2, "0");
+    return { display: month + " / " + day, year: String(date.getFullYear()) };
   }
   function briefFromRecognition(description, topic) {
     var sceneMatch = String(description).match(/主要内容[：:]\s*([^\n]+)/);
@@ -442,6 +475,7 @@
   function applyPhotoComposition(img, recognizedTopic, caption, selectedAssets) {
     var topic = recognizedTopic || "";
     var captionText = String(caption || "").trim() || fallbackCaption();
+    var journalDate = formatJournalDate(new Date());
     var layout = "left";
     var data = layoutData(layout);
     state.layout = layout; state.photoBox = Object.assign({}, data.box);
@@ -452,6 +486,8 @@
       options.sort(function (a, b) {
         var color = state.hue >= 185 && state.hue < 270 ? "蓝绿" : state.hue >= 18 && state.hue <= 55 ? "暖黄" : "中性";
         var score = function (asset) { return (topic ? (asset.tags.topic.indexOf(topic) >= 0 ? 5 : asset.tags.topic.indexOf("日常") >= 0 ? 1 : 0) : 0) + (asset.tags.color.indexOf(color) >= 0 ? 3 : 0) + (asset.tags.use.indexOf(group === "胶带" ? "适合贴照片边缘" : "适合留白区") >= 0 ? 1 : 0); };
+        if (!topic && group === "线稿") return (b.id === "doodle-bird" ? 1 : 0) - (a.id === "doodle-bird" ? 1 : 0) || score(b) - score(a);
+        if (group === "胶带" && state.hue >= 185 && state.hue < 270) return (b.id === "tape-navy-gingham" ? 1 : 0) - (a.id === "tape-navy-gingham" ? 1 : 0) || score(b) - score(a);
         return score(b) - score(a);
       });
       var asset = options[0]; if (!asset) return;
@@ -459,17 +495,35 @@
       state.stickers.push({ id: state.nextId++, assetId: asset.id, name: asset.name, x: .5, y: .5, size: asset.size,
         rotation: 0, flipped: false, layer: materialLayer(asset), generated: true, userPositioned: false, compositionRole: role });
     });
-    [0, 1, 2, 3].forEach(function (i) {
+    var textPaper = materialAssets.find(function (asset) { return asset.id === "torn-paper-cream"; });
+    if (textPaper && materialImages[textPaper.id]) state.stickers.push({ id: state.nextId++, assetId: textPaper.id, name: textPaper.name,
+      x: .5, y: .5, size: .23, rotation: -2, flipped: false, layer: "behind", generated: true,
+      userPositioned: false, compositionRole: "textPaper" });
+    [0, 1, 2, 3, 4].forEach(function (i) {
       state.stickers.push({ id: state.nextId++, name: i === 0 ? "大圆点" : "小圆点", shape: "circle", fill: "solid", basicMaterial: true, x: .5, y: .5,
         size: .04, dotSize: .3, dotDensity: 17, color: i % 2 ? "main" : "accent", rotation: 0, flipped: false,
         generated: true, userPositioned: false, compositionRole: "dot", dotIndex: i,
         layer: "around" });
     });
     var captionPosition = compositionCoordinates(layout, state.photoBox).caption;
-    state.stickers.push({ id: state.nextId++, name: "配图短句", text: captionText, align: captionPosition.align,
+    var textPositions = compositionCoordinates(layout, state.photoBox);
+    state.stickers.push({ id: state.nextId++, name: "文字眉题", text: journalDate.year + " · DAILY NOTES", textRole: "kicker", align: textPositions.kicker.align,
+      textSize: "small", x: textPositions.kicker.x, y: textPositions.kicker.y, size: textPositions.kicker.size,
+      layer: "around", textColor: palette().dark, rotation: 0, flipped: false, generated: true,
+      userPositioned: false, userCustomized: false, compositionRole: "kicker" });
+    state.stickers.push({ id: state.nextId++, name: "日期", text: journalDate.display, textRole: "date", align: textPositions.date.align,
+      textSize: "date", x: textPositions.date.x, y: textPositions.date.y, size: textPositions.date.size,
+      layer: "around", textColor: palette().dark, rotation: 0, flipped: false, generated: true,
+      userPositioned: false, userCustomized: false, compositionRole: "date" });
+    state.stickers.push({ id: state.nextId++, name: "配图短句", text: captionText, textRole: "caption", align: captionPosition.align,
       textSize: "medium", x: captionPosition.x, y: captionPosition.y, size: captionPosition.size,
       layer: "around", textColor: palette().dark, rotation: 0, flipped: false, generated: true,
       userPositioned: false, userCustomized: false, compositionRole: "caption" });
+    var arrowPosition = textPositions.arrow;
+    state.stickers.push({ id: state.nextId++, name: "手绘箭头", arrow: JSON.parse(JSON.stringify(arrowPosition)),
+      x: (arrowPosition.start.x + arrowPosition.end.x) / 2, y: (arrowPosition.start.y + arrowPosition.end.y) / 2,
+      size: .18, layer: arrowPosition.layer, rotation: 0, flipped: false, generated: true,
+      userPositioned: false, userCustomized: false, compositionRole: "arrow", customColor: palette().dark });
     placeGeneratedComposition(state.stickers, layout, state.photoBox);
     syncUi(); render();
   }
@@ -568,7 +622,7 @@
         state.photo = img; state.photoName = file.name || "我的照片"; state.photoDataUrl = String(reader.result || ""); state.photoFileSize = file.size || 0; state.photoMimeType = file.type.toLowerCase();
         state.cropMode = false; state.selectedPhoto = false; state.selectedId = null;
         state.hueChoices = extractHues(img); state.hue = state.hueChoices[0]; state.swatch = 0;
-        state.schemes = makeSchemes(state.hue); state.schemeIndex = 0; state.background = "solid";
+        state.schemes = makeSchemes(state.hue); state.schemeIndex = defaultSchemeForHue(state.hue); state.background = "solid";
         state.backgroundShape = "circle"; state.backgroundSize = 16; state.backgroundDensity = 23;
         state.focusX = .5; state.focusY = .5; state.cropZoom = 1; state.crop = "free"; state.history = [];
         state.backgroundColor = null; state.patternColor = null;
@@ -729,9 +783,9 @@
     c.save(); c.translate(x, y); c.rotate((s.rotation || 0) * Math.PI / 180);
     if (s.flipped) c.scale(-1, 1);
     if (s.text !== undefined) {
-      var textScales = { small: .75, medium: 1, large: 1.4 };
+      var textScales = { small: .72, medium: 1, large: 1.45, date: 1.95 };
       var fontSize = Math.max(14, w * .033 * (textScales[s.textSize] || 1)), maxWidth = Math.min(size, w * .68), lines = [];
-      c.font = "500 " + fontSize + "px '方正字迹-漫趣手写体', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif";
+      c.font = s.textRole === "date" ? "600 " + fontSize + "px Georgia, 'Times New Roman', serif" : "500 " + fontSize + "px '方正字迹-漫趣手写体', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif";
       String(s.text).split("\n").forEach(function (paragraph) {
         var line = "";
         Array.from(paragraph).forEach(function (character) {
@@ -819,7 +873,7 @@
       return { x: Math.abs(g.end.x - g.start.x) / 2 + width * .03, y: Math.abs(g.end.y - g.start.y) / 2 + width * .06 };
     }
     if (s.text !== undefined) {
-      var scale = { small: .75, medium: 1, large: 1.4 }[s.textSize] || 1;
+      var scale = { small: .72, medium: 1, large: 1.45, date: 1.95 }[s.textSize] || 1;
       var perLine = Math.max(1, Math.floor(.68 / (.033 * scale)));
       var lineCount = String(s.text).split("\n").reduce(function (total, line) { return total + Math.max(1, Math.ceil(Array.from(line).length / perLine)); }, 0);
       return { x: Math.min(s.size * width * .53, width * .36), y: Math.max(width * .04, lineCount * width * .033 * scale * .68) };
@@ -893,6 +947,13 @@
       var half = stickerHalfSize(s, w);
       c.translate(s.x * w, s.y * h); c.rotate((s.rotation || 0) * Math.PI / 180);
       r = { x: -half.x, y: -half.y, w: half.x * 2, h: half.y * 2 };
+      c.setLineDash([]); c.lineWidth = Math.max(1.5, w * .0025); c.strokeStyle = "rgba(56,48,42,.72)"; c.strokeRect(r.x, r.y, r.w, r.h);
+      [[0,r.y],[r.w/2,0],[0,r.h/2],[r.x,r.h/2]].forEach(function (p, index) {
+        var horizontal = index === 0 || index === 2, hw = horizontal ? Math.max(14, w * .035) : Math.max(7, w * .016), hh = horizontal ? Math.max(7, w * .016) : Math.max(14, w * .035);
+        c.beginPath(); c.roundRect(p[0] - hw / 2, p[1] - hh / 2, hw, hh, Math.min(hw, hh) / 2);
+        c.fillStyle = "#fff"; c.fill(); c.lineWidth = Math.max(1, w * .002); c.strokeStyle = "rgba(56,48,42,.58)"; c.stroke();
+      });
+      c.restore(); return;
     } else if (state.selectedPhoto) r = photoRect(w, h, state.photoBox);
     else { c.restore(); return; }
     c.setLineDash([Math.max(4, w * .009), Math.max(3, w * .006)]);
@@ -964,43 +1025,52 @@
   }
   function positionContextActions() {
     var pop = $("context-actions"), s = selectedSticker();
-    if (!state.photo || (!s && !state.selectedPhoto) || (s && state.panel && state.panel !== "sticker")) { pop.hidden = true; return; }
-    pop.hidden = false; $("sticker-actions").hidden = !s; $("photo-actions").hidden = !!s;
-    document.querySelector('[data-action="rotate"]').hidden = !!s && !!s.arrow;
-    document.querySelector('[data-action="mirror"]').hidden = !!s && !!s.arrow;
+    if (!state.photo || (!s && !state.selectedPhoto) || (s && state.panel && state.panel !== "sticker" && state.panel !== "text")) { pop.hidden = true; return; }
+    pop.hidden = false; pop.classList.toggle("is-photo", !s); pop.classList.toggle("is-arrow", !!(s && s.arrow));
+    $("sticker-actions").hidden = !s; $("photo-actions").hidden = !!s;
+    document.querySelector('[data-action="rotate"]').hidden = !!(s && s.arrow);
     $("replace-photo-input").parentNode.hidden = !!state.cropMode;
     $("crop-options").hidden = !state.cropMode;
     if (s) {
       var stack = visualLayerStack(), layerIndex = stack.findIndex(function (sticker) { return sticker && sticker.id === s.id; });
       document.querySelector('[data-action="backward"]').disabled = layerIndex <= 0;
       document.querySelector('[data-action="forward"]').disabled = layerIndex < 0 || layerIndex >= stack.length - 1;
+      document.querySelector('[data-action="edit"]').setAttribute("aria-label", s.text !== undefined ? "编辑文字" : s.arrow ? "编辑箭头" : "编辑贴纸");
+      document.querySelector('[data-action="more"]').setAttribute("aria-expanded", String(!$("sticker-more-actions").hidden));
+      $("sticker-more-actions").querySelector('[data-action="mirror"]').hidden = !!s.arrow;
     }
     $("crop-action-label").textContent = state.cropMode ? "完成" : "裁剪";
     document.querySelector('[data-action="crop"]').setAttribute("aria-label", state.cropMode ? "完成裁剪" : "裁剪照片");
     var canvasRect = canvas.getBoundingClientRect(), wrapRect = $("canvas-wrap").getBoundingClientRect();
-    var centerX, topY, bottomY, popWidth = s ? 290 : state.cropMode ? 104 : 151;
-    if (s) {
-      if (s.arrow) {
-        var g = arrowGeometry(s, canvas.width, canvas.height);
-        centerX = canvasRect.left - wrapRect.left + (g.start.x + g.end.x) / (2 * canvas.width) * canvasRect.width;
-        topY = canvasRect.top - wrapRect.top + Math.min(g.start.y, g.control.y, g.end.y) / canvas.height * canvasRect.height;
-        bottomY = canvasRect.top - wrapRect.top + Math.max(g.start.y, g.control.y, g.end.y) / canvas.height * canvasRect.height;
-      } else {
-        var stickerHeight = stickerHalfSize(s, canvas.width).y / canvas.width;
-        centerX = canvasRect.left - wrapRect.left + s.x * canvasRect.width;
-        topY = canvasRect.top - wrapRect.top + s.y * canvasRect.height - stickerHeight * canvas.width;
-        bottomY = canvasRect.top - wrapRect.top + s.y * canvasRect.height + stickerHeight * canvas.width;
-      }
-    } else {
-      centerX = canvasRect.left - wrapRect.left + (state.photoBox.x + state.photoBox.w / 2) * canvasRect.width;
-      topY = canvasRect.top - wrapRect.top + state.photoBox.y * canvasRect.height;
-      bottomY = canvasRect.top - wrapRect.top + (state.photoBox.y + state.photoBox.h) * canvasRect.height;
+    if (!s) {
+      var photoCenterX = canvasRect.left - wrapRect.left + (state.photoBox.x + state.photoBox.w / 2) * canvasRect.width;
+      var photoTop = canvasRect.top - wrapRect.top + state.photoBox.y * canvasRect.height;
+      var photoBottom = canvasRect.top - wrapRect.top + (state.photoBox.y + state.photoBox.h) * canvasRect.height;
+      pop.style.left = clamp(photoCenterX, 80, wrapRect.width - 80) + "px";
+      pop.style.top = clamp(photoTop - 53 < 5 ? photoBottom + 7 : photoTop - 53, 5, wrapRect.height - 55) + "px";
+      pop.style.width = ""; pop.style.height = "";
+      return;
     }
-    pop.style.left = clamp(centerX, popWidth / 2 + 4, wrapRect.width - popWidth / 2 - 4) + "px";
-    var y = s && s.arrow ? bottomY + 8 : topY - 53;
-    if (y > wrapRect.height - 60 || y < 5) y = topY - 53;
-    if (y < 5) y = bottomY + 7;
-    pop.style.top = clamp(y, 5, wrapRect.height - 55) + "px";
+    var leftPx, rightPx, topPx, bottomPx, centerX, centerY;
+    if (s.arrow) {
+      var g = arrowGeometry(s, canvas.width, canvas.height), pad = Math.max(18, canvas.width * .025);
+      leftPx = Math.min(g.start.x, g.control.x, g.end.x) - pad; rightPx = Math.max(g.start.x, g.control.x, g.end.x) + pad;
+      topPx = Math.min(g.start.y, g.control.y, g.end.y) - pad; bottomPx = Math.max(g.start.y, g.control.y, g.end.y) + pad;
+    } else {
+      var half = stickerHalfSize(s, canvas.width), angle = (s.rotation || 0) * Math.PI / 180;
+      var extentX = Math.abs(half.x * Math.cos(angle)) + Math.abs(half.y * Math.sin(angle));
+      var extentY = Math.abs(half.x * Math.sin(angle)) + Math.abs(half.y * Math.cos(angle));
+      leftPx = s.x * canvas.width - extentX; rightPx = s.x * canvas.width + extentX;
+      topPx = s.y * canvas.height - extentY; bottomPx = s.y * canvas.height + extentY;
+    }
+    var scaleX = canvasRect.width / canvas.width, scaleY = canvasRect.height / canvas.height;
+    centerX = canvasRect.left - wrapRect.left + (leftPx + rightPx) / 2 * scaleX;
+    centerY = canvasRect.top - wrapRect.top + (topPx + bottomPx) / 2 * scaleY;
+    var boxWidth = Math.min(wrapRect.width - 88, Math.max(96, (rightPx - leftPx) * scaleX));
+    var boxHeight = Math.min(wrapRect.height - 88, Math.max(96, (bottomPx - topPx) * scaleY));
+    pop.style.width = boxWidth + "px"; pop.style.height = boxHeight + "px";
+    pop.style.left = clamp(centerX - boxWidth / 2, 44, Math.max(44, wrapRect.width - boxWidth - 44)) + "px";
+    pop.style.top = clamp(centerY - boxHeight / 2, 44, Math.max(44, wrapRect.height - boxHeight - 44)) + "px";
   }
   function renderLayoutTiles() {
     var nodes = document.querySelectorAll(".preview-tile");
@@ -1062,11 +1132,12 @@
     return { position: .5 - half, guide: .5 };
   }
   function hitHandle(px, py, x, y) { return Math.hypot(px - x, py - y) <= Math.max(18, canvas.width * .035); }
-  function stickerCorner(s, signX, signY) {
+  function stickerMidHandles(s) {
     var half = stickerHalfSize(s, canvas.width), angle = (s.rotation || 0) * Math.PI / 180;
-    var x = signX * half.x, y = signY * half.y;
-    return { x: s.x * canvas.width + x * Math.cos(angle) - y * Math.sin(angle),
-      y: s.y * canvas.height + x * Math.sin(angle) + y * Math.cos(angle) };
+    return [[0,-half.y],[half.x,0],[0,half.y],[-half.x,0]].map(function (point) {
+      return { x: s.x * canvas.width + point[0] * Math.cos(angle) - point[1] * Math.sin(angle),
+        y: s.y * canvas.height + point[0] * Math.sin(angle) + point[1] * Math.cos(angle) };
+    });
   }
   function pointerPair() {
     var keys = Object.keys(touchPoints); return keys.length >= 2 ? [touchPoints[keys[0]], touchPoints[keys[1]]] : null;
@@ -1088,6 +1159,8 @@
   }
   canvas.addEventListener("pointerdown", function (e) {
     if (!state.photo) return;
+    $("sticker-more-actions").hidden = true;
+    document.querySelector('[data-action="more"]').setAttribute("aria-expanded", "false");
     snapGuides = { x: null, y: null };
     var p = point(e), w = canvas.width, h = canvas.height;
     touchPoints[e.pointerId] = p;
@@ -1112,9 +1185,8 @@
       else if (hitHandle(p.x, p.y, activeGeometry.end.x, activeGeometry.end.y)) target = { type: "arrow-end", id: active.id };
     }
     if (!target && active && !active.arrow && !state.cropMode) {
-      [[-1,-1],[1,-1],[-1,1],[1,1]].some(function (signs) {
-        var corner = stickerCorner(active, signs[0], signs[1]);
-        if (hitHandle(p.x, p.y, corner.x, corner.y)) { target = { type: "sticker-size", id: active.id }; return true; }
+      stickerMidHandles(active).some(function (handle) {
+        if (hitHandle(p.x, p.y, handle.x, handle.y)) { target = { type: "sticker-size", id: active.id }; return true; }
         return false;
       });
     }
@@ -1231,7 +1303,8 @@
     if (openSticker) {
       var chosen = selectedSticker(), desiredPanel = chosen.text !== undefined ? "text" : "sticker";
       if (state.panel !== desiredPanel) setPanel(desiredPanel);
-      if (chosen.assetId) { selectMaterialTab("scrapbook"); if (state.advanced) setAdvanced(false); }
+      if (chosen.arrow) { selectMaterialTab("arrow"); if (state.advanced) setAdvanced(false); }
+      else if (chosen.assetId) { selectMaterialTab("scrapbook"); if (state.advanced) setAdvanced(false); }
       else if (chosen.basicMaterial) {
         selectMaterialTab("basic");
         if (!state.advanced) setAdvanced(true);
@@ -1295,15 +1368,8 @@
   }
   function createArrow() {
     remember();
-    var box = state.photoBox, start, end;
-    if (state.layout === "left") {
-      start = { x: .83, y: box.y + .02 }; end = { x: box.x + box.w * .90, y: box.y + box.h * .22 };
-    } else if (state.layout === "right") {
-      start = { x: .17, y: box.y + .02 }; end = { x: box.x + box.w * .10, y: box.y + box.h * .22 };
-    } else {
-      start = { x: .12, y: box.y - .10 }; end = { x: box.x + box.w * .16, y: box.y + box.h * .08 };
-    }
-    var arrow = { id: state.nextId++, name: "手绘箭头", arrow: { start: start, end: end, curve: state.layout === "right" ? -.18 : .18 },
+    var start = { x: .34, y: .5 }, end = { x: .66, y: .5 };
+    var arrow = { id: state.nextId++, name: "手绘箭头", arrow: { start: start, end: end, curve: .12 },
       x: (start.x + end.x) / 2, y: (start.y + end.y) / 2, size: .18, layer: "around", customColor: palette().dark,
       rotation: 0, flipped: false, generated: false };
     state.stickers.push(arrow); state.selectedId = arrow.id; state.selectedPhoto = false;
@@ -1321,7 +1387,6 @@
     render();
   });
   $("text-content").addEventListener("change", function () { textInputRemembered = false; });
-  $("add-arrow").addEventListener("click", createArrow);
   bindButtons("pattern", function (pattern) {
     remember(); state.background = pattern;
     state.backgroundShape = pattern === "stars" ? "star" : pattern === "hearts" ? "heart" : "circle";
@@ -1416,6 +1481,24 @@
   }
   bindButtons("action", function (action) {
     var s = selectedSticker();
+    if (action === "more") {
+      var menu = $("sticker-more-actions"), open = menu.hidden;
+      menu.hidden = !open; document.querySelector('[data-action="more"]').setAttribute("aria-expanded", String(open)); return;
+    }
+    if (action === "edit") {
+      if (!s) return;
+      $("sticker-more-actions").hidden = true; document.querySelector('[data-action="more"]').setAttribute("aria-expanded", "false");
+      if (s.text !== undefined) { setPanel("text"); $("text-content").focus({ preventScroll: true }); $("text-content").scrollIntoView({ block: "nearest" }); }
+      else {
+        setPanel("sticker");
+        if (s.arrow) selectMaterialTab("arrow");
+        else if (s.assetId) selectMaterialTab("scrapbook");
+        else if (s.basicMaterial) { selectMaterialTab("basic"); setAdvanced(true); }
+        render();
+      }
+      return;
+    }
+    $("sticker-more-actions").hidden = true; document.querySelector('[data-action="more"]').setAttribute("aria-expanded", "false");
     if (action === "delete") { deleteSelectedSticker(); return; }
     if (action === "crop") { toggleCrop(); return; }
     if (action === "reset-photo") { resetPhoto(); return; }
@@ -1501,7 +1584,16 @@
   }
   $("basic-material-tab").addEventListener("click", function () { selectMaterialTab("basic"); });
   $("scrapbook-material-tab").addEventListener("click", function () { selectMaterialTab("scrapbook"); });
-  $("arrow-material-tab").addEventListener("click", function () { selectMaterialTab("arrow"); });
+  $("arrow-material-tab").addEventListener("click", function () {
+    selectMaterialTab("arrow");
+    var arrow = selectedSticker() && selectedSticker().arrow ? selectedSticker() : state.stickers.slice().reverse().find(function (sticker) { return !!sticker.arrow; });
+    if (!arrow) createArrow();
+    else {
+      state.selectedId = arrow.id; state.selectedPhoto = false;
+      if (state.panel !== "sticker") setPanel("sticker");
+      selectMaterialTab("arrow"); syncStickerControls(); render();
+    }
+  });
   renderMaterialTiles("全部");
   syncUi(); render();
   if (document.fonts && document.fonts.load) {
