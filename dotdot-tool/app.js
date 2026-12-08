@@ -518,6 +518,7 @@
     schemeReturn = fromEditor ? snapshot() : null;
     state.schemeScreen = true; state.selectedId = null; state.selectedPhoto = false;
     resetCustomColors();
+    $("creation-actions").hidden = true;
     $("scheme-back").hidden = !fromEditor;
     $("scheme-screen").hidden = false; $("main-stage").hidden = true;
     $("editor-bottom").hidden = true; $("header-actions").hidden = true;
@@ -526,6 +527,7 @@
   function showEditor() {
     state.schemeScreen = false; $("scheme-screen").hidden = true;
     $("creation-mode").hidden = true;
+    $("creation-actions").hidden = true;
     $("main-stage").hidden = false; $("editor-bottom").hidden = false;
     $("header-actions").hidden = false; $("stage-hint").hidden = false;
     syncUi(); setPanel("layout"); render();
@@ -555,6 +557,7 @@
         $("creation-photo").src = state.photoDataUrl;
         $("creation-status").hidden = true; $("creation-status").textContent = "";
         $("main-stage").hidden = true; $("editor-bottom").hidden = true; $("header-actions").hidden = true;
+        $("creation-actions").hidden = false;
         $("scheme-screen").hidden = true; $("creation-mode").hidden = false;
       };
       img.onerror = function () { toast("图片无法读取，请换一张试试"); };
@@ -645,7 +648,8 @@
     generationController = null;
     $("skip-generation").hidden = true;
     $("creation-mode").hidden = true; $("main-stage").hidden = false;
-    $("empty-state").hidden = false; $("header-actions").hidden = true;
+    $("empty-state").hidden = false; $("header-actions").hidden = true; $("creation-actions").hidden = true;
+    $("photo-input").click();
   });
   $("skip-generation").addEventListener("click", function () {
     if (generationController) generationController.abort();
