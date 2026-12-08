@@ -107,7 +107,11 @@
   }
   function selectGroup(attribute, value) {
     var nodes = document.querySelectorAll("[data-" + attribute + "]");
-    for (var i = 0; i < nodes.length; i++) nodes[i].classList.toggle("is-active", nodes[i].getAttribute("data-" + attribute) === value);
+    for (var i = 0; i < nodes.length; i++) {
+      var active = nodes[i].getAttribute("data-" + attribute) === value;
+      nodes[i].classList.toggle("is-active", active);
+      if (nodes[i].hasAttribute("aria-pressed")) nodes[i].setAttribute("aria-pressed", String(active));
+    }
   }
   function setPanel(panel) {
     var previousText = selectedSticker();
@@ -170,7 +174,7 @@
     if (!s && state.panel === "sticker" && state.advanced) { state.advanced = false; syncPanelDepth(); }
     if (document.activeElement !== $("text-content")) $("text-content").value = s && s.text !== undefined ? s.text : state.textDraft;
     $("sticker-controls").hidden = !!s && (!!s.arrow || s.text !== undefined);
-    selectGroup("text-size", s && s.text !== undefined ? s.textSize || state.textSize : state.textSize);
+    selectGroup("text-align", s && s.text !== undefined ? s.align || "left" : "left");
     if (!s) { $("sticker-advanced-open").hidden = true; return; }
     $("selected-sticker-name").textContent = s.arrow ? "手绘箭头" : s.textRole === "date" ? "日期" : s.text !== undefined ? "文字块" : "已选素材";
     var asset = s.assetId && materialById[s.assetId];
@@ -783,8 +787,7 @@
     c.save(); c.translate(x, y); c.rotate((s.rotation || 0) * Math.PI / 180);
     if (s.flipped) c.scale(-1, 1);
     if (s.text !== undefined) {
-      var textScales = { small: .72, medium: 1, large: 1.45, date: 1.95 };
-      var fontSize = Math.max(14, w * .033 * (textScales[s.textSize] || 1)), maxWidth = Math.min(size, w * .68), lines = [];
+      var fontSize = Math.max(1, w * .033 * textScaleForSticker(s)), maxWidth = Math.min(size, w * .68), lines = [];
       c.font = s.textRole === "date" ? "600 " + fontSize + "px Georgia, 'Times New Roman', serif" : "500 " + fontSize + "px '方正字迹-漫趣手写体', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif";
       String(s.text).split("\n").forEach(function (paragraph) {
         var line = "";
@@ -834,6 +837,11 @@
     }
     c.restore();
   }
+  function textScaleForSticker(s) {
+    var textScales = { small: .72, medium: 1, large: 1.45, date: 1.95 };
+    var baseSize = Number(s.baseSize) || Number(s.size) || .58;
+    return (textScales[s.textSize] || 1) * ((Number(s.size) || baseSize) / baseSize);
+  }
   function arrowGeometry(s, w, h) {
     var start = { x: s.arrow.start.x * w, y: s.arrow.start.y * h };
     var end = { x: s.arrow.end.x * w, y: s.arrow.end.y * h };
@@ -873,8 +881,8 @@
       return { x: Math.abs(g.end.x - g.start.x) / 2 + width * .03, y: Math.abs(g.end.y - g.start.y) / 2 + width * .06 };
     }
     if (s.text !== undefined) {
-      var scale = { small: .72, medium: 1, large: 1.45, date: 1.95 }[s.textSize] || 1;
-      var perLine = Math.max(1, Math.floor(.68 / (.033 * scale)));
+      var scale = textScaleForSticker(s);
+      var perLine = Math.max(1, Math.floor(Math.min(s.size || .58, .68) / (.033 * scale)));
       var lineCount = String(s.text).split("\n").reduce(function (total, line) { return total + Math.max(1, Math.ceil(Array.from(line).length / perLine)); }, 0);
       return { x: Math.min(s.size * width * .53, width * .36), y: Math.max(width * .04, lineCount * width * .033 * scale * .68) };
     }
@@ -1236,6 +1244,7 @@
       if (pinch.sticker) {
         var pinchedSticker = selectedSticker(); if (!pinchedSticker) return;
         pinchedSticker.userCustomized = true;
+        if (pinchedSticker.text !== undefined) pinchedSticker.baseSize = pinch.sticker.baseSize || pinch.sticker.size;
         pinchedSticker.size = clamp(pinch.sticker.size * factor, .07, .78);
         pinchedSticker.rotation = (pinch.sticker.rotation + (metrics.angle - pinch.angle) * 180 / Math.PI + 360) % 360;
       } else if (state.cropMode) state.cropZoom = clamp(pinch.zoom * factor, 1, 4);
@@ -1280,6 +1289,7 @@
       arrowSticker.userPositioned = true;
     } else if (drag.type === "sticker-size") {
       var chosen = selectedSticker(); if (!chosen) return;
+      if (chosen.text !== undefined) chosen.baseSize = drag.sticker.baseSize || drag.sticker.size;
       var centerX = drag.sticker.x * canvas.width, centerY = drag.sticker.y * canvas.height;
       var startDistance = Math.hypot(drag.startX - centerX, drag.startY - centerY);
       chosen.size = clamp(drag.sticker.size * Math.hypot(p.x - centerX, p.y - centerY) / Math.max(1, startDistance), .07, .78);
@@ -1358,16 +1368,15 @@
     var s = selectedSticker(); if (!s || s.layer === layer) return;
     remember(); s.layer = layer; s.userCustomized = true; syncStickerControls(); render(); toast(layer === "behind" ? "已放到照片后面" : layer === "front" ? "已放到照片前面" : "已放到照片周围");
   });
-  bindButtons("text-size", function (size) {
-    state.textSize = size;
+  bindButtons("text-align", function (align) {
     var s = selectedSticker();
-    if (s && s.text !== undefined && s.textSize !== size) { remember(); s.textSize = size; s.userCustomized = true; render(); }
-    selectGroup("text-size", size);
+    if (s && s.text !== undefined && s.align !== align) { remember(); s.align = align; s.userCustomized = true; render(); }
+    selectGroup("text-align", align);
   });
   function createTextBlock(content, draft) {
     var position = { x: .5, y: .72, size: .58 };
     var textSticker = { id: state.nextId++, name: "文字块", text: content, draft: !!draft, align: "left",
-      textSize: state.textSize, x: position.x, y: position.y, size: position.size,
+      textSize: state.textSize, x: position.x, y: position.y, size: position.size, baseSize: position.size,
       layer: "around", textColor: palette().dark, rotation: 0, flipped: false, generated: false };
     if (!draft) remember();
     state.stickers.push(textSticker); state.selectedId = textSticker.id; state.selectedPhoto = false; state.textDraft = content;

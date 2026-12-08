@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#fffefc" />
   <title>松饼</title>
-  <link rel="stylesheet" href="./styles.css?v=18" />
+  <link rel="stylesheet" href="./styles.css?v=19" />
   <script src="./assets/scrapbook/catalog.js?v=2" defer></script>
   <script src="./assets/generated-materials/catalog.js?v=1" defer></script>
   <script src="./material-sheet.js?v=1" defer></script>
   <script src="./ai-config.js?v=4" defer></script>
-  <script src="./app.js?v=22" defer></script>
+  <script src="./app.js?v=23" defer></script>
 </head>
 <body>
   <div class="app" id="app">
@@ -157,7 +157,7 @@
         <div class="sheet-panel" data-panel="text" hidden>
           <div class="text-editor">
             <textarea id="text-content" rows="1" maxlength="120" aria-label="画布文字" placeholder="点击输入文字"></textarea>
-            <div class="text-size-control"><span>字号</span><div class="chips" role="group" aria-label="文字字号"><button class="chip" data-text-size="small" type="button">小</button><button class="chip is-active" data-text-size="medium" type="button">中</button><button class="chip" data-text-size="large" type="button">大</button><button class="chip" data-text-size="date" type="button">日期</button></div></div>
+            <div class="text-align-control"><span>对齐</span><div class="text-align-options" role="group" aria-label="文字对齐方式"><button class="icon-toggle is-active" data-text-align="left" type="button" aria-label="左对齐" aria-pressed="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M4 10h11M4 14h16M4 18h11"/></svg></button><button class="icon-toggle" data-text-align="center" type="button" aria-label="居中对齐" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M7 10h10M4 14h16M7 18h10"/></svg></button><button class="icon-toggle" data-text-align="right" type="button" aria-label="右对齐" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M9 10h11M4 14h16M9 18h11"/></svg></button></div></div>
           </div>
         </div>
 

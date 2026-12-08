@@ -129,10 +129,14 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .text-editor > label, .text-layer-control > span { color: #83776f; font-size: 10px; font-weight: 650; }
 .text-editor textarea { width: 100%; min-height: 58px; resize: vertical; border: 1px solid #e8dfd5; border-radius: 7px; padding: 8px 10px; background: #fffdfa; color: var(--ink); font-size: 16px; line-height: 1.45; }
 .text-layer-control { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.text-size-control { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.text-size-control > span { color: #83776f; font-size: 10px; font-weight: 650; }
 .text-layer-control .chip { padding: 4px 9px; }
-.text-size-control .chip { padding: 4px 9px; }
+.text-align-control { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; }
+.text-align-control > span { color: #83776f; font-size: 11px; font-weight: 650; }
+.text-align-options { display: flex; gap: 6px; }
+.icon-toggle { display: grid; place-items: center; width: 40px; height: 36px; padding: 0; border: 1px solid #dedad4; border-radius: 2px; background: #fff; color: #625a54; }
+.icon-toggle svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.icon-toggle.is-active { border-color: #78685c; background: #f6f4f0; color: #292521; box-shadow: inset 0 0 0 1px #78685c; }
+.icon-toggle:focus-visible { outline: 2px solid #78685c; outline-offset: 2px; }
 .add-text { padding: 6px 11px; border-radius: 7px; background: #4b3023; color: white; font-size: 10px; font-weight: 650; }
 .text-editor .add-text { min-height: 44px; }
 .sticker-arrow-action { width: 100%; margin-top: 8px; }
@@ -424,9 +428,6 @@ body { overflow: hidden; }
   outline-color: #78685c;
 }
 .text-editor textarea::placeholder { color: #968b82; }
-.text-size-control { min-height: 34px; }
-.text-size-control > span { font-size: 11px; }
-.text-size-control .chip { min-width: 42px; min-height: 32px; font-size: 11px; }
 .option-select { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 38px; color: #7d6a5d; font-size: 11px; }
 .option-select select {
   width: min(68%, 220px);
