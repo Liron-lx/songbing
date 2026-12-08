@@ -264,7 +264,7 @@
       portrait: {
         left: { box: { x: .09, y: .25, w: .49, h: .50 } },
         right: { box: { x: .42, y: .25, w: .49, h: .50 } },
-        lower: { box: { x: .24, y: .47, w: .52, h: .39 } }
+        lower: { box: { x: .25, y: .45, w: .50, h: .375 } }
       },
       square: {
         left: { box: { x: .08, y: .24, w: .50, h: .50 } },
@@ -331,20 +331,20 @@
   function compositionCoordinates(layout, box) {
     var mirror = layout === "right";
     if (layout === "lower") return {
-      paper: { hidden: true },
-      textPaper: { x: .50, y: .225, size: .29, layer: "behind" },
-      tape: { x: box.x + box.w * .46, y: box.y + .012, size: .18, rotation: -8, layer: "front" },
-      lineart: { x: .16, y: .84, size: .20, layer: "around" },
-      kicker: { x: .50, y: .125, size: .30, align: "center", textSize: "small" },
-      date: { x: .50, y: .225, size: .34, align: "center", textSize: "date" },
-      caption: { x: .50, y: .335, size: .48, align: "center", textSize: "medium" },
+      paper: { x: box.x + box.w * .80, y: box.y + box.h * .12, size: .34, layer: "behind" },
+      textPaper: { hidden: true },
+      tape: { x: box.x + box.w * .48, y: box.y - .008, size: .20, rotation: -8, layer: "front" },
+      lineart: { x: .20, y: .75, size: .20, layer: "around" },
+      kicker: { x: .50, y: .10, size: .30, align: "center", textSize: "small" },
+      date: { x: .50, y: .155, size: .34, align: "center", textSize: "date" },
+      caption: { x: .50, y: .24, size: .48, align: "center", textSize: "medium" },
       arrow: { hidden: true },
       dots: [
-        { x: box.x - .025, y: box.y + .10, size: .080, layer: "front", color: "accent" },
-        { x: box.x + box.w * .30, y: box.y + .11, size: .065, layer: "front", color: "accent" },
-        { x: box.x + box.w + .025, y: box.y + box.h * .54, size: .078, layer: "front", color: "accent" },
-        { x: box.x + box.w * .62, y: box.y + box.h + .025, size: .064, layer: "front", color: "accent" },
-        { x: box.x + .02, y: box.y + box.h * .78, size: .045, layer: "around", color: "main" }
+        { x: box.x - .07, y: box.y - .015, size: .070, layer: "front", color: "accent" },
+        { x: box.x + box.w * .32, y: box.y + box.h * .19, size: .068, layer: "front", color: "accent" },
+        { x: box.x + box.w + .018, y: box.y + box.h * .52, size: .078, layer: "front", color: "accent" },
+        { x: box.x + box.w * .82, y: box.y + box.h * .94, size: .064, layer: "front", color: "accent" },
+        { x: box.x + .015, y: box.y + box.h * .68, size: .045, layer: "around", color: "accent" }
       ]
     };
     var innerEdgeX = mirror ? box.x - .018 : box.x + box.w + .018;
@@ -566,6 +566,7 @@
         var color = state.hue >= 185 && state.hue < 270 ? "蓝绿" : state.hue >= 18 && state.hue <= 55 ? "暖黄" : "中性";
         var score = function (asset) { return (topic ? (asset.tags.topic.indexOf(topic) >= 0 ? 5 : asset.tags.topic.indexOf("日常") >= 0 ? 1 : 0) : 0) + (asset.tags.color.indexOf(color) >= 0 ? 3 : 0) + (asset.tags.use.indexOf(group === "胶带" ? "适合贴照片边缘" : "适合留白区") >= 0 ? 1 : 0); };
         if (!topic && group === "线稿") return (b.id === "doodle-bird" ? 1 : 0) - (a.id === "doodle-bird" ? 1 : 0) || score(b) - score(a);
+        if (group === "纸张" && state.hue >= 185 && state.hue < 270) return (b.id === "paper-blue-torn" ? 1 : 0) - (a.id === "paper-blue-torn" ? 1 : 0) || score(b) - score(a);
         if (group === "胶带" && state.hue >= 185 && state.hue < 270) return (b.id === "tape-navy-gingham" ? 1 : 0) - (a.id === "tape-navy-gingham" ? 1 : 0) || score(b) - score(a);
         return score(b) - score(a);
       });
@@ -1231,7 +1232,7 @@
       var stack = visualLayerStack(), layerIndex = stack.findIndex(function (sticker) { return sticker && sticker.id === s.id; });
       document.querySelector('[data-action="backward"]').disabled = layerIndex <= 0;
       document.querySelector('[data-action="forward"]').disabled = layerIndex < 0 || layerIndex >= stack.length - 1;
-      $("sticker-more-actions").querySelector('[data-action="edit"]').textContent = s.text !== undefined ? "编辑文字" : s.arrow ? "编辑箭头" : "编辑贴纸";
+      $("sticker-more-actions").querySelector('[data-action="edit"] span').textContent = s.text !== undefined ? "编辑文字" : s.arrow ? "编辑箭头" : "编辑贴纸";
       document.querySelector('[data-action="more"]').setAttribute("aria-expanded", String(!$("sticker-more-actions").hidden));
       $("sticker-more-actions").querySelector('[data-action="mirror"]').hidden = !!s.arrow;
     }

@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#fffefc" />
   <title>松饼</title>
-  <link rel="stylesheet" href="./styles.css?v=22" />
+  <link rel="stylesheet" href="./styles.css?v=23" />
   <script src="./assets/scrapbook/catalog.js?v=2" defer></script>
   <script src="./assets/generated-materials/catalog.js?v=1" defer></script>
   <script src="./material-sheet.js?v=1" defer></script>
   <script src="./ai-config.js?v=4" defer></script>
-  <script src="./app.js?v=30" defer></script>
+  <script src="./app.js?v=31" defer></script>
 </head>
 <body>
   <div class="app" id="app">
@@ -28,15 +28,15 @@
         <div id="keyboard-object-targets" class="keyboard-object-targets" role="group" aria-label="画布对象"></div>
         <div id="context-actions" class="context-actions" hidden>
           <div id="sticker-actions" class="sticker-selection-controls" hidden>
-            <button class="selection-control selection-edit selection-edit-more" data-action="more" type="button" aria-label="编辑与更多操作" aria-expanded="false" aria-controls="sticker-more-actions" title="编辑与更多操作"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 16.8 0 3.2 3.2 0L19 8.2 15.8 5 4 16.8Z"/><path d="m13.8 7 3.2 3.2"/></svg></button>
+            <button class="selection-control selection-edit selection-edit-more" data-action="more" type="button" aria-label="更多操作" aria-expanded="false" aria-controls="sticker-more-actions" title="更多操作"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.3" fill="currentColor" stroke="none"/></svg></button>
             <button class="selection-control selection-delete" data-action="delete" type="button" aria-label="删除贴纸" title="删除"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
             <button class="selection-control selection-duplicate" data-action="duplicate" type="button" aria-label="复制贴纸" title="复制"><span>+1</span></button>
             <button class="selection-control selection-rotate" data-action="rotate" type="button" aria-label="旋转贴纸" title="旋转"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2.3 5.7"/><path d="M4 5v6h6"/></svg></button>
             <div id="sticker-more-actions" class="selection-more-menu" hidden>
-              <button data-action="edit" type="button">编辑贴纸</button>
-              <button data-action="mirror" type="button">翻转</button>
-              <button data-action="backward" type="button">下移一层</button>
-              <button data-action="forward" type="button">上移一层</button>
+              <button data-action="edit" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 16.8 0 3.2 3.2 0L19 8.2 15.8 5 4 16.8Z"/><path d="m13.8 7 3.2 3.2"/></svg><span>编辑贴纸</span></button>
+              <button data-action="mirror" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v18M7 7l-4 5 4 5M17 7l4 5-4 5"/></svg><span>翻转</span></button>
+              <button data-action="backward" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v13m-5-5 5 5 5-5M4 20h16"/></svg><span>下移一层</span></button>
+              <button data-action="forward" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 20V7m-5 5 5-5 5 5M4 4h16"/></svg><span>上移一层</span></button>
             </div>
           </div>
           <div id="photo-actions" class="context-action-row" hidden>
