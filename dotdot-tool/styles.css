@@ -537,30 +537,35 @@ body { overflow: hidden; }
   z-index: 2;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   padding: 0;
-  border: 1px solid #d7d4cf;
+  border: 0;
   border-radius: 50%;
-  background: rgba(255,255,255,.97);
+  background: transparent;
   color: #25221f;
-  box-shadow: 0 1px 3px #29211c26;
   pointer-events: auto;
+  touch-action: none;
 }
-.selection-control svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.selection-control span { font-size: 16px; font-weight: 700; line-height: 1; }
+.selection-control::before {
+  content: ""; position: absolute; z-index: 0; width: 32px; height: 32px;
+  border: 1px solid #d7d4cf; border-radius: 50%; background: rgba(255,255,255,.97);
+  box-shadow: 0 1px 3px #29211c26;
+}
+.selection-control svg { position: relative; z-index: 1; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.selection-control span { position: relative; z-index: 1; font-size: 13px; font-weight: 700; line-height: 1; }
 .selection-edit { left: 0; top: 0; transform: translate(-50%,-50%); }
 .selection-delete { right: 0; top: 0; transform: translate(50%,-50%); }
 .selection-duplicate { left: 0; bottom: 0; transform: translate(-50%,50%); }
 .selection-rotate { right: 0; bottom: 0; transform: translate(50%,50%); }
-.selection-more-button { left: 0; top: 50%; transform: translate(-50%,-50%); }
-.selection-control:active { background: #f3eee8; }
+.selection-control:active::before { background: #f3eee8; }
+.selection-control:focus-visible { outline: 2px solid #6a4635; outline-offset: 1px; }
 .selection-delete { color: #292521; }
 .selection-more-menu {
   position: absolute;
   z-index: 4;
-  top: 50%;
-  left: 12px;
+  top: 0;
+  left: 24px;
   width: max-content;
   min-width: 148px;
   padding: 6px;
@@ -568,7 +573,7 @@ body { overflow: hidden; }
   border-radius: 12px;
   background: rgba(43,39,36,.90);
   box-shadow: 0 8px 24px #211b1750;
-  transform: translateY(-50%);
+  transform: none;
   pointer-events: auto;
   backdrop-filter: blur(8px);
 }

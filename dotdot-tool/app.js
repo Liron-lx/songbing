@@ -8,16 +8,16 @@
   var titles = { layout: ["构图", "构图"], background: ["背景", "背景"], sticker: ["贴纸", "贴纸"], text: ["文字", "文字"], format: ["画幅", "画幅"] };
   var shapeNames = { star: "五角星", sparkle: "四角星", star8: "八角星", heart: "心形", circle: "圆形", patch: "方形", ribbon: "斜贴", question: "问号" };
   var presets = [
-    { name: "斜纸条", shape: "ribbon", fill: "solid", dotSize: .18, dotDensity: 19, color: "soft" },
-    { name: "小星点", shape: "sparkle", fill: "solid", dotSize: .18, dotDensity: 16, color: "accent" },
-    { name: "纸片", shape: "patch", fill: "solid", dotSize: .18, dotDensity: 20, color: "soft" },
-    { name: "波点心", shape: "heart", fill: "dots", dotSize: .18, dotDensity: 15, color: "accent" },
-    { name: "细点星", shape: "star", fill: "dots", dotSize: .12, dotDensity: 24, color: "dark" },
-    { name: "斜点贴", shape: "ribbon", fill: "dots", dotSize: .24, dotDensity: 11, color: "accent" },
-    { name: "纯色问号", shape: "question", fill: "solid", dotSize: .18, dotDensity: 17, color: "accent" },
-    { name: "大圆点", shape: "circle", fill: "solid", dotSize: .18, dotDensity: 17, color: "accent", defaultSize: .075 },
-    { name: "四角星", shape: "sparkle", fill: "solid", dotSize: .18, dotDensity: 17, color: "accent" },
-    { name: "小圆点", shape: "circle", fill: "solid", dotSize: .18, dotDensity: 17, color: "main", defaultSize: .036 }
+    { name: "斜纸条", shape: "ribbon", fill: "solid", dotSize: .31, dotDensity: 19, color: "soft" },
+    { name: "小星点", shape: "sparkle", fill: "solid", dotSize: .28, dotDensity: 16, color: "accent" },
+    { name: "纸片", shape: "patch", fill: "solid", dotSize: .34, dotDensity: 20, color: "soft" },
+    { name: "波点心", shape: "heart", fill: "dots", dotSize: .24, dotDensity: 15, color: "accent" },
+    { name: "细点星", shape: "star", fill: "dots", dotSize: .16, dotDensity: 24, color: "dark" },
+    { name: "斜点贴", shape: "ribbon", fill: "dots", dotSize: .42, dotDensity: 11, color: "accent" },
+    { name: "纯色问号", shape: "question", fill: "solid", dotSize: .30, dotDensity: 17, color: "accent" },
+    { name: "大圆点", shape: "circle", fill: "solid", dotSize: .30, dotDensity: 17, color: "accent", defaultSize: .075 },
+    { name: "四角星", shape: "sparkle", fill: "solid", dotSize: .30, dotDensity: 17, color: "accent" },
+    { name: "小圆点", shape: "circle", fill: "solid", dotSize: .30, dotDensity: 17, color: "main", defaultSize: .036 }
   ];
   var materialAssets = window.SCRAPBOOK_CATALOG || [];
   var materialById = {}, materialImages = {}, materialSourceImages = {};
@@ -41,7 +41,7 @@
     stickers: [], nextId: 1, selectedId: null, selectedPhoto: false,
     panel: null, advanced: false, history: [], initialRecognition: false, textDraft: "", textSize: "medium"
   };
-  var drag = null, pinch = null, touchPoints = {}, toastTimer = null, schemeReturn = null, textInputRemembered = false;
+  var drag = null, pinch = null, rotationGesture = null, suppressRotateClick = false, touchPoints = {}, toastTimer = null, schemeReturn = null, textInputRemembered = false;
   var generationController = null, photoSession = 0, hasUnsavedWork = false, pendingPhotoFile = null, isSaving = false, editRevision = 0;
   var snapGuides = { x: null, y: null };
 
@@ -184,8 +184,17 @@
     $("selected-sticker-name").textContent = s.arrow ? "手绘箭头" : s.textRole === "date" ? "日期" : s.text !== undefined ? "文字块" : "已选素材";
     var asset = s.assetId && materialById[s.assetId];
     $("sticker-advanced-open").hidden = !s || !!asset || !!s.arrow || s.text !== undefined;
+    if (s.arrow) {
+      s.lineWidth = clamp(Number(s.lineWidth) || 5, 2, 12);
+      s.color = s.color || "dark";
+      if (!s.customColor) s.customColor = palette()[s.color] || palette().dark;
+      $("arrow-line-width").value = s.lineWidth;
+      $("arrow-line-width-value").textContent = s.lineWidth;
+      updateStickerSwatches();
+      return;
+    }
     if (asset) return;
-    if (s.arrow || s.text !== undefined) return;
+    if (s.text !== undefined) return;
     $("sticker-shape").value = s.shape; $("sticker-fill").value = s.fill;
     $("dot-size").value = Math.round(s.dotSize * 100); $("dot-size-value").textContent = Math.round(s.dotSize * 100);
     $("dot-density").value = s.dotDensity; $("dot-density-value").textContent = s.dotDensity;
@@ -204,7 +213,7 @@
     document.querySelectorAll("[data-sticker-color]").forEach(function (button) {
       var role = button.getAttribute("data-sticker-color");
       button.style.backgroundColor = colors[role] || colors.main;
-      button.classList.toggle("is-active", !!s && s.color === role && !s.customColor);
+      button.classList.toggle("is-active", !!s && s.color === role && (s.arrow || !s.customColor));
     });
   }
   function syncViewportHeight() {
@@ -255,17 +264,17 @@
       portrait: {
         left: { box: { x: .09, y: .25, w: .49, h: .50 } },
         right: { box: { x: .42, y: .25, w: .49, h: .50 } },
-        lower: { box: { x: .20, y: .39, w: .60, h: .45 } }
+        lower: { box: { x: .24, y: .47, w: .52, h: .39 } }
       },
       square: {
         left: { box: { x: .08, y: .24, w: .50, h: .50 } },
         right: { box: { x: .42, y: .24, w: .50, h: .50 } },
-        lower: { box: { x: .20, y: .39, w: .60, h: .45 } }
+        lower: { box: { x: .25, y: .47, w: .50, h: .50 } }
       },
       wallpaper: {
         left: { box: { x: .08, y: .31, w: .50, h: .37 } },
         right: { box: { x: .42, y: .31, w: .50, h: .37 } },
-        lower: { box: { x: .22, y: .45, w: .56, h: .40 } }
+        lower: { box: { x: .25, y: .49, w: .50, h: .35 } }
       }
     };
     var byFormat = layouts[format || state.format];
@@ -321,16 +330,15 @@
   }
   function compositionCoordinates(layout, box) {
     var mirror = layout === "right";
-    function mx(x) { return mirror ? 1 - x : x; }
     if (layout === "lower") return {
-      paper: { x: box.x + box.w * .91, y: box.y + box.h * .24, size: .32, layer: "behind" },
+      paper: { hidden: true },
       textPaper: { x: .50, y: .225, size: .29, layer: "behind" },
       tape: { x: box.x + box.w * .46, y: box.y + .012, size: .18, rotation: -8, layer: "front" },
       lineart: { x: .16, y: .84, size: .20, layer: "around" },
       kicker: { x: .50, y: .125, size: .30, align: "center", textSize: "small" },
       date: { x: .50, y: .225, size: .34, align: "center", textSize: "date" },
       caption: { x: .50, y: .335, size: .48, align: "center", textSize: "medium" },
-      arrow: { start: { x: .68, y: box.y - .018 }, end: { x: .74, y: box.y + .055 }, curve: .32, layer: "around" },
+      arrow: { hidden: true },
       dots: [
         { x: box.x - .025, y: box.y + .10, size: .080, layer: "front", color: "accent" },
         { x: box.x + box.w * .30, y: box.y + .11, size: .065, layer: "front", color: "accent" },
@@ -339,9 +347,13 @@
         { x: box.x + .02, y: box.y + box.h * .78, size: .045, layer: "around", color: "main" }
       ]
     };
+    var innerEdgeX = mirror ? box.x - .018 : box.x + box.w + .018;
+    var outerEdgeX = mirror ? box.x + box.w + .018 : box.x - .018;
+    var innerPhotoX = mirror ? box.x + box.w * .20 : box.x + box.w * .80;
+    var outerPhotoX = mirror ? box.x + box.w * .82 : box.x + box.w * .18;
     return {
-      paper: { x: box.x + box.w * (mirror ? .09 : .91), y: box.y + box.h * .25, size: .32, layer: "behind" },
-      textPaper: { x: mirror ? .23 : .77, y: .405, size: .28, layer: "behind" },
+      paper: { x: box.x + box.w * (mirror ? .84 : .16), y: box.y + box.h * .12, size: .30, layer: "behind" },
+      textPaper: { x: mirror ? .23 : .77, y: .405, size: .26, layer: "behind" },
       tape: { x: box.x + box.w * .47, y: box.y + .012, size: .18, rotation: mirror ? 8 : -8, layer: "front" },
       lineart: { x: mirror ? .16 : .84, y: .84, size: .20, layer: "around" },
       kicker: { x: mirror ? .23 : .77, y: .285, size: .28, align: "left", textSize: "small" },
@@ -350,11 +362,11 @@
       arrow: { start: { x: mirror ? box.x - .005 : box.x + box.w + .005, y: .63 },
         end: { x: mirror ? .32 : .68, y: .68 }, curve: mirror ? -.38 : .38, layer: "around" },
       dots: [
-        { x: mx(box.x - .02), y: box.y + box.h * .17, size: .080, layer: "front", color: "accent" },
-        { x: mx(box.x + box.w * .38), y: box.y + box.h * .17, size: .065, layer: "front", color: "accent" },
-        { x: mx(box.x + box.w + .02), y: box.y + box.h * .90, size: .078, layer: "front", color: "accent" },
-        { x: mx(box.x + box.w * .60), y: box.y + box.h + .025, size: .064, layer: "front", color: "accent" },
-        { x: mx(box.x + .04), y: box.y + box.h * .88, size: .045, layer: "around", color: "main" }
+        { x: innerEdgeX, y: box.y + box.h * .18, size: .066, layer: "front", color: "accent" },
+        { x: innerPhotoX, y: box.y + box.h * .50, size: .078, layer: "front", color: "accent" },
+        { x: outerEdgeX, y: box.y + box.h * .18, size: .078, layer: "front", color: "accent" },
+        { x: mirror ? box.x + box.w * .65 : box.x + box.w * .35, y: box.y + box.h + .02, size: .064, layer: "front", color: "accent" },
+        { x: outerPhotoX, y: box.y + box.h * .88, size: .045, layer: "around", color: "main" }
       ]
     };
   }
@@ -377,6 +389,8 @@
     stickers.forEach(function (s) {
       var role = s.compositionRole, spot = role && coordinates[role];
       if (role === "dot") spot = coordinates.dots[dotIndex++ % coordinates.dots.length];
+      s.hidden = !!(spot && spot.hidden);
+      if (s.hidden) return;
       if (!spot) {
         spot = Object.assign({ size: clamp(s.size || .16, .09, s.text !== undefined ? .42 : .28), layer: s.layer || "around" }, extras[extraIndex++ % extras.length]);
       }
@@ -566,7 +580,7 @@
       userPositioned: false, compositionRole: "textPaper" });
     [0, 1, 2, 3, 4].forEach(function (i) {
       state.stickers.push({ id: state.nextId++, name: i === 0 ? "大圆点" : "小圆点", shape: "circle", fill: "solid", basicMaterial: true, x: .5, y: .5,
-        size: .04, dotSize: .18, dotDensity: 17, color: i % 2 ? "main" : "accent", rotation: 0, flipped: false,
+        size: .04, dotSize: .3, dotDensity: 17, color: i % 2 ? "main" : "accent", rotation: 0, flipped: false,
         generated: true, userPositioned: false, compositionRole: "dot", dotIndex: i,
         layer: "around" });
     });
@@ -853,6 +867,7 @@
     if (s.arrow) { drawCurvedArrow(c, s, w, h, colors); return; }
     var x = s.x * w, y = s.y * h, size = s.size * w;
     c.save(); c.translate(x, y); c.rotate((s.rotation || 0) * Math.PI / 180);
+    c.scale(Number(s.scaleX) || 1, Number(s.scaleY) || 1);
     if (s.flipped) c.scale(-1, 1);
     if (s.text !== undefined) {
       var fontSize = Math.max(1, w * .033 * textScaleForSticker(s)), maxWidth = Math.min(size, w * .68), lines = [];
@@ -891,7 +906,7 @@
     var row = 0;
     for (var py = pyStart; py < pyEnd; py += step) {
       for (var px = -size * .55 + (row % 2 ? step * .5 : 0); px < size * .55; px += step) {
-        var radius = step * clamp(s.dotSize, .08, .34) * .72;
+        var radius = step * clamp(s.dotSize, .08, .55);
         if (s.fill === "halftone") {
           var dist = Math.sqrt(Math.pow(px / (size * .57), 2) + Math.pow(py / (size * .57), 2));
           radius *= clamp(1.45 - dist, .1, 1.45);
@@ -919,17 +934,18 @@
   }
   function drawCurvedArrow(c, s, w, h, colors) {
     var g = arrowGeometry(s, w, h), dx = g.end.x - g.control.x, dy = g.end.y - g.control.y;
-    var angle = Math.atan2(dy, dx), head = Math.max(12, w * .026), color = s.customColor || colors.dark;
+    var angle = Math.atan2(dy, dx), head = Math.max(12, w * .026), color = s.color && colors[s.color] || s.customColor || colors.dark;
+    var lineWidth = clamp(Number(s.lineWidth) || 5, 2, 12);
     c.save(); c.lineCap = "round"; c.lineJoin = "round";
     c.beginPath(); c.moveTo(g.start.x, g.start.y); c.quadraticCurveTo(g.control.x, g.control.y, g.end.x, g.end.y);
-    c.strokeStyle = color; c.globalAlpha = .26; c.lineWidth = Math.max(5, w * .009); c.stroke();
+    c.strokeStyle = color; c.globalAlpha = .18; c.lineWidth = lineWidth + Math.max(3, w * .004); c.stroke();
     c.beginPath(); c.moveTo(g.start.x, g.start.y); c.quadraticCurveTo(g.control.x, g.control.y + w * .0015, g.end.x, g.end.y);
-    c.globalAlpha = .92; c.lineWidth = Math.max(2, w * .0036); c.stroke();
+    c.globalAlpha = .95; c.lineWidth = lineWidth; c.stroke();
     c.beginPath(); c.moveTo(g.end.x, g.end.y);
     c.quadraticCurveTo(g.end.x - Math.cos(angle - .56) * head * .52, g.end.y - Math.sin(angle - .56) * head * .52, g.end.x - Math.cos(angle - .56) * head, g.end.y - Math.sin(angle - .56) * head);
     c.moveTo(g.end.x, g.end.y);
     c.quadraticCurveTo(g.end.x - Math.cos(angle + .56) * head * .52, g.end.y - Math.sin(angle + .56) * head * .52, g.end.x - Math.cos(angle + .56) * head, g.end.y - Math.sin(angle + .56) * head);
-    c.strokeStyle = color; c.globalAlpha = .92; c.lineWidth = Math.max(2, w * .004); c.stroke();
+    c.strokeStyle = color; c.globalAlpha = .95; c.lineWidth = lineWidth; c.stroke();
     c.restore();
   }
   function arrowDistance(s, p, w, h) {
@@ -952,13 +968,13 @@
       var scale = textScaleForSticker(s);
       var perLine = Math.max(1, Math.floor(Math.min(s.size || .58, .68) / (.033 * scale)));
       var lineCount = String(s.text).split("\n").reduce(function (total, line) { return total + Math.max(1, Math.ceil(Array.from(line).length / perLine)); }, 0);
-      return { x: Math.min(s.size * width * .53, width * .36), y: Math.max(width * .04, lineCount * width * .033 * scale * .68) };
+      return { x: Math.min(s.size * width * .53, width * .36) * (Number(s.scaleX) || 1), y: Math.max(width * .04, lineCount * width * .033 * scale * .68) * (Number(s.scaleY) || 1) };
     }
     var halfX = s.size * width * .53;
     var img = s.assetId && materialImages[s.assetId];
     var asset = s.assetId && materialById[s.assetId], crop = asset && asset.crop;
     var ratio = crop ? crop[3] / crop[2] : img && img.naturalWidth ? img.naturalHeight / img.naturalWidth : 1;
-    return { x: halfX, y: s.assetId ? halfX * ratio : halfX };
+    return { x: halfX * (Number(s.scaleX) || 1), y: (s.assetId ? halfX * ratio : halfX) * (Number(s.scaleY) || 1) };
   }
   function drawBackground(c, w, h, pattern, colors, previewShape) {
     c.fillStyle = colors.paper; c.fillRect(0, 0, w, h);
@@ -1056,14 +1072,14 @@
   function drawScene(c, w, h, box, stickers, pattern, guides) {
     var colors = palette(); c.clearRect(0, 0, w, h);
     drawBackground(c, w, h, pattern, colors);
-    stickers.filter(function (s) { return s.layer === "behind"; }).forEach(function (s) { drawSticker(c, s, w, h, colors); });
+    stickers.filter(function (s) { return !s.hidden && s.layer === "behind"; }).forEach(function (s) { drawSticker(c, s, w, h, colors); });
     if (state.photo) drawPhoto(c, w, h, box, state.photo, state.focusX, state.focusY, state.cropZoom);
-    stickers.filter(function (s) { return s.layer !== "behind"; }).forEach(function (s) { drawSticker(c, s, w, h, colors); });
+    stickers.filter(function (s) { return !s.hidden && s.layer !== "behind"; }).forEach(function (s) { drawSticker(c, s, w, h, colors); });
     if (guides) selection(c, w, h);
   }
   function visualLayerStack() {
-    var behind = state.stickers.filter(function (sticker) { return sticker.layer === "behind"; });
-    var above = state.stickers.filter(function (sticker) { return sticker.layer !== "behind"; });
+    var behind = state.stickers.filter(function (sticker) { return !sticker.hidden && sticker.layer === "behind"; });
+    var above = state.stickers.filter(function (sticker) { return !sticker.hidden && sticker.layer !== "behind"; });
     return state.photo ? behind.concat([null], above) : state.stickers.slice();
   }
   function moveStickerLayer(s, direction) {
@@ -1182,7 +1198,7 @@
     var photo = photoRect(canvas.width, canvas.height, state.photoBox);
     addTarget("photo", "选择照片", { x: photo.x * canvasRect.width / canvas.width, y: photo.y * canvasRect.height / canvas.height,
       w: photo.w * canvasRect.width / canvas.width, h: photo.h * canvasRect.height / canvas.height });
-    state.stickers.forEach(function (sticker) {
+    state.stickers.filter(function (sticker) { return !sticker.hidden; }).forEach(function (sticker) {
       var half = stickerHalfSize(sticker, canvas.width), scaleX = canvasRect.width / canvas.width, scaleY = canvasRect.height / canvas.height;
       var x1, y1, x2, y2;
       if (sticker.arrow) {
@@ -1215,7 +1231,7 @@
       var stack = visualLayerStack(), layerIndex = stack.findIndex(function (sticker) { return sticker && sticker.id === s.id; });
       document.querySelector('[data-action="backward"]').disabled = layerIndex <= 0;
       document.querySelector('[data-action="forward"]').disabled = layerIndex < 0 || layerIndex >= stack.length - 1;
-      document.querySelector('[data-action="edit"]').setAttribute("aria-label", s.text !== undefined ? "编辑文字" : s.arrow ? "编辑箭头" : "编辑贴纸");
+      $("sticker-more-actions").querySelector('[data-action="edit"]').textContent = s.text !== undefined ? "编辑文字" : s.arrow ? "编辑箭头" : "编辑贴纸";
       document.querySelector('[data-action="more"]').setAttribute("aria-expanded", String(!$("sticker-more-actions").hidden));
       $("sticker-more-actions").querySelector('[data-action="mirror"]').hidden = !!s.arrow;
     }
@@ -1320,8 +1336,8 @@
   function hitHandle(px, py, x, y) { return Math.hypot(px - x, py - y) <= Math.max(18, canvas.width * .035); }
   function stickerMidHandles(s) {
     var half = stickerHalfSize(s, canvas.width), angle = (s.rotation || 0) * Math.PI / 180;
-    return [[0,-half.y],[half.x,0],[0,half.y],[-half.x,0]].map(function (point) {
-      return { x: s.x * canvas.width + point[0] * Math.cos(angle) - point[1] * Math.sin(angle),
+    return [[0,-half.y,"top"],[half.x,0,"right"],[0,half.y,"bottom"],[-half.x,0,"left"]].map(function (point) {
+      return { edge: point[2], x: s.x * canvas.width + point[0] * Math.cos(angle) - point[1] * Math.sin(angle),
         y: s.y * canvas.height + point[0] * Math.sin(angle) + point[1] * Math.cos(angle) };
     });
   }
@@ -1372,7 +1388,7 @@
     }
     if (!target && active && !active.arrow && !state.cropMode) {
       stickerMidHandles(active).some(function (handle) {
-        if (hitHandle(p.x, p.y, handle.x, handle.y)) { target = { type: "sticker-size", id: active.id }; return true; }
+        if (hitHandle(p.x, p.y, handle.x, handle.y)) { target = { type: "sticker-edge-size", edge: handle.edge, id: active.id }; return true; }
         return false;
       });
     }
@@ -1383,7 +1399,8 @@
       });
     }
     if (!target && !state.cropMode) {
-      var hitOrder = state.stickers.filter(function (s) { return s.layer === "behind"; }).concat(state.stickers.filter(function (s) { return s.layer !== "behind"; }));
+      var visibleStickers = state.stickers.filter(function (s) { return !s.hidden; });
+      var hitOrder = visibleStickers.filter(function (s) { return s.layer === "behind"; }).concat(visibleStickers.filter(function (s) { return s.layer !== "behind"; }));
       for (var i = hitOrder.length - 1; i >= 0; i--) {
         var s = hitOrder[i], angle = -(s.rotation || 0) * Math.PI / 180;
         if (s.arrow) {
@@ -1393,14 +1410,14 @@
         var dx = p.x - s.x * w, dy = p.y - s.y * h;
         var localX = dx * Math.cos(angle) - dy * Math.sin(angle), localY = dx * Math.sin(angle) + dy * Math.cos(angle);
         var bounds = stickerHalfSize(s, w);
-        if (Math.abs(localX) < bounds.x && Math.abs(localY) < (s.shape === "patch" ? s.size * w * .38 : bounds.y)) { target = { type: "sticker-move", id: s.id }; break; }
+        if (Math.abs(localX) < bounds.x && Math.abs(localY) < bounds.y) { target = { type: "sticker-move", id: s.id }; break; }
       }
     }
     if (!target && p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h) target = { type: state.cropMode ? "crop-pan" : "photo-move" };
     if (!target) { state.selectedId = null; state.selectedPhoto = false; syncStickerControls(); render(); return; }
     state.selectedId = target.id || null; state.selectedPhoto = target.type.indexOf("photo") === 0 || target.type === "crop-pan";
     syncStickerControls();
-    drag = { type: target.type, id: target.id, startX: p.x, startY: p.y,
+    drag = { type: target.type, edge: target.edge, id: target.id, startX: p.x, startY: p.y,
       box: JSON.parse(JSON.stringify(box)), sticker: selectedSticker() ? JSON.parse(JSON.stringify(selectedSticker())) : null,
       arrow: selectedSticker() && selectedSticker().arrow ? JSON.parse(JSON.stringify(selectedSticker().arrow)) : null,
       focusX: state.focusX, focusY: state.focusY, remembered: false };
@@ -1459,12 +1476,23 @@
       arrowSticker.x = (arrowSticker.arrow.start.x + arrowSticker.arrow.end.x) / 2;
       arrowSticker.y = (arrowSticker.arrow.start.y + arrowSticker.arrow.end.y) / 2;
       arrowSticker.userPositioned = true;
-    } else if (drag.type === "sticker-size") {
+    } else if (drag.type === "sticker-edge-size") {
       var chosen = selectedSticker(); if (!chosen) return;
       if (chosen.text !== undefined) chosen.baseSize = drag.sticker.baseSize || drag.sticker.size;
       var centerX = drag.sticker.x * canvas.width, centerY = drag.sticker.y * canvas.height;
-      var startDistance = Math.hypot(drag.startX - centerX, drag.startY - centerY);
-      chosen.size = clamp(drag.sticker.size * Math.hypot(p.x - centerX, p.y - centerY) / Math.max(1, startDistance), .07, .78);
+      var angle = (drag.sticker.rotation || 0) * Math.PI / 180, cos = Math.cos(angle), sin = Math.sin(angle);
+      var half = stickerHalfSize(drag.sticker, canvas.width), horizontal = drag.edge === "left" || drag.edge === "right";
+      var axisX = horizontal ? cos : -sin, axisY = horizontal ? sin : cos;
+      var projection = (p.x - centerX) * axisX + (p.y - centerY) * axisY;
+      var direction = drag.edge === "right" || drag.edge === "bottom" ? 1 : -1;
+      var oldHalf = horizontal ? half.x : half.y;
+      var nextHalf = Math.max(oldHalf * .1, (oldHalf + direction * projection) / 2);
+      var ratio = clamp(nextHalf / Math.max(1, oldHalf), .1, 5);
+      var scaleKey = horizontal ? "scaleX" : "scaleY";
+      chosen[scaleKey] = clamp((Number(drag.sticker[scaleKey]) || 1) * ratio, .08, 6);
+      chosen.x = drag.sticker.x + direction * (nextHalf - oldHalf) * axisX / canvas.width;
+      chosen.y = drag.sticker.y + direction * (nextHalf - oldHalf) * axisY / canvas.height;
+      chosen.userCustomized = true;
     } else if (drag.type === "photo-move") {
       state.photoBox.x = clamp(drag.box.x + dx, -.12, 1.12 - drag.box.w);
       state.photoBox.y = clamp(drag.box.y + dy, -.12, 1.12 - drag.box.h);
@@ -1564,10 +1592,10 @@
   }
   function createArrow() {
     remember();
-    var start = { x: .34, y: .5 }, end = { x: .66, y: .5 };
-    var arrow = { id: state.nextId++, name: "手绘箭头", arrow: { start: start, end: end, curve: .12 },
+    var start = { x: .17, y: .87 }, end = { x: .45, y: .87 };
+    var arrow = { id: state.nextId++, name: "手绘箭头", arrow: { start: start, end: end, curve: .08 },
       x: (start.x + end.x) / 2, y: (start.y + end.y) / 2, size: .18, layer: "around", customColor: palette().dark,
-      rotation: 0, flipped: false, generated: false };
+      lineWidth: 5, rotation: 0, flipped: false, generated: false };
     state.stickers.push(arrow); state.selectedId = arrow.id; state.selectedPhoto = false;
     setPanel("sticker"); syncStickerControls(); render(); toast("手绘箭头已添加，拖动两端调整指向");
   }
@@ -1622,7 +1650,11 @@
   bindButtons("crop", setCrop);
   $("sticker-shape").addEventListener("change", function () { var s = selectedSticker(); if (!s) return; remember(); s.shape = this.value; s.userCustomized = true; syncStickerControls(); render(); });
   $("sticker-fill").addEventListener("change", function () { var s = selectedSticker(); if (!s) return; remember(); s.fill = this.value; s.userCustomized = true; syncStickerControls(); render(); });
-  bindButtons("sticker-color", function (color) { var s = selectedSticker(); if (!s) return; remember(); s.color = color; s.customColor = null; s.userCustomized = true; syncStickerControls(); updateColorInputs(); render(); });
+  bindButtons("sticker-color", function (color) {
+    var s = selectedSticker(); if (!s) return;
+    remember(); s.color = color; s.customColor = null;
+    s.userCustomized = true; syncStickerControls(); updateColorInputs(); render();
+  });
   function bindRange(id, field, divisor) {
     var input = $(id), changing = false;
     input.addEventListener("pointerdown", function () { if (selectedSticker()) { remember(); changing = true; } });
@@ -1685,6 +1717,35 @@
     state.cropMode = !state.cropMode; state.selectedPhoto = true; state.selectedId = null;
     syncUi(); render();
   }
+  var rotateControl = document.querySelector('[data-action="rotate"]');
+  rotateControl.addEventListener("pointerdown", function (e) {
+    var s = selectedSticker(); if (!s || s.arrow) return;
+    e.preventDefault(); e.stopPropagation(); this.setPointerCapture(e.pointerId);
+    remember();
+    var p = point(e), centerX = s.x * canvas.width, centerY = s.y * canvas.height;
+    rotationGesture = { pointerId: e.pointerId, id: s.id, centerX: centerX, centerY: centerY,
+      angle: Math.atan2(p.y - centerY, p.x - centerX), distance: Math.max(1, Math.hypot(p.x - centerX, p.y - centerY)),
+      sticker: JSON.parse(JSON.stringify(s)), moved: false };
+  });
+  rotateControl.addEventListener("pointermove", function (e) {
+    if (!rotationGesture || rotationGesture.pointerId !== e.pointerId) return;
+    var s = selectedSticker(); if (!s || s.id !== rotationGesture.id) return;
+    var p = point(e), dx = p.x - rotationGesture.centerX, dy = p.y - rotationGesture.centerY;
+    var angle = Math.atan2(dy, dx), delta = (angle - rotationGesture.angle + Math.PI * 3) % (Math.PI * 2) - Math.PI;
+    var distance = Math.max(1, Math.hypot(dx, dy)), factor = distance / rotationGesture.distance;
+    if (Math.abs(delta) > .025 || Math.abs(factor - 1) > .025) rotationGesture.moved = true;
+    if (!rotationGesture.moved) return;
+    s.rotation = rotationGesture.sticker.rotation + delta * 180 / Math.PI;
+    s.size = clamp(rotationGesture.sticker.size * factor, .07, .78);
+    if (s.text !== undefined) s.baseSize = rotationGesture.sticker.baseSize || rotationGesture.sticker.size;
+    s.userCustomized = true; render();
+  });
+  function finishRotationGesture(e) {
+    if (!rotationGesture || rotationGesture.pointerId !== e.pointerId) return;
+    suppressRotateClick = rotationGesture.moved; rotationGesture = null; render();
+  }
+  rotateControl.addEventListener("pointerup", finishRotationGesture);
+  rotateControl.addEventListener("pointercancel", finishRotationGesture);
   bindButtons("action", function (action) {
     var s = selectedSticker();
     if (action === "more") {
@@ -1723,7 +1784,10 @@
         copy.arrow.end.x = clamp(copy.arrow.end.x + .07, .015, .985); copy.arrow.end.y = clamp(copy.arrow.end.y + .06, .02, .98);
       }
       state.stickers.push(copy); state.selectedId = copy.id; toast("已复制一张贴纸");
-    } else if (action === "rotate") { s.rotation = ((s.rotation || 0) + 15) % 360; s.userCustomized = true; }
+    } else if (action === "rotate") {
+      if (suppressRotateClick) { suppressRotateClick = false; return; }
+      s.rotation = ((s.rotation || 0) + 15) % 360; s.userCustomized = true;
+    }
     else if (action === "mirror") { s.flipped = !s.flipped; s.userCustomized = true; }
     syncStickerControls(); render();
   });
@@ -1788,6 +1852,18 @@
       panel.hidden = !active;
     });
   }
+  var arrowWidthInput = $("arrow-line-width"), arrowWidthChanging = false;
+  arrowWidthInput.addEventListener("pointerdown", function () {
+    if (selectedSticker() && selectedSticker().arrow) { remember(); arrowWidthChanging = true; }
+  });
+  arrowWidthInput.addEventListener("input", function () {
+    var arrow = selectedSticker(); if (!arrow || !arrow.arrow) return;
+    if (!arrowWidthChanging) { remember(); arrowWidthChanging = true; }
+    arrow.lineWidth = Number(this.value); arrow.userCustomized = true;
+    $("arrow-line-width-value").textContent = this.value;
+    editRevision++; hasUnsavedWork = true; render();
+  });
+  arrowWidthInput.addEventListener("change", function () { arrowWidthChanging = false; });
   $("basic-material-tab").addEventListener("click", function () { selectMaterialTab("basic"); });
   $("scrapbook-material-tab").addEventListener("click", function () { selectMaterialTab("scrapbook"); });
   $("arrow-material-tab").addEventListener("click", function () {
@@ -1796,6 +1872,13 @@
     if (!arrow) createArrow();
     else {
       state.selectedId = arrow.id; state.selectedPhoto = false;
+      var revealTemplateArrow = arrow.generated && arrow.compositionRole === "arrow" && !arrow.userPositioned && !arrow.userCustomized;
+      if (revealTemplateArrow || arrow.layer !== "front") remember();
+      if (revealTemplateArrow) {
+        arrow.arrow = { start: { x: .17, y: .87 }, end: { x: .45, y: .87 }, curve: .08 };
+        arrow.x = .31; arrow.y = .87; arrow.lineWidth = 5; arrow.userPositioned = true;
+      }
+      arrow.layer = "front";
       if (state.panel !== "sticker") setPanel("sticker");
       selectMaterialTab("arrow"); syncStickerControls(); render();
     }

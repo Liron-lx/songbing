@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#fffefc" />
   <title>松饼</title>
-  <link rel="stylesheet" href="./styles.css?v=21" />
+  <link rel="stylesheet" href="./styles.css?v=22" />
   <script src="./assets/scrapbook/catalog.js?v=2" defer></script>
   <script src="./assets/generated-materials/catalog.js?v=1" defer></script>
   <script src="./material-sheet.js?v=1" defer></script>
   <script src="./ai-config.js?v=4" defer></script>
-  <script src="./app.js?v=26" defer></script>
+  <script src="./app.js?v=30" defer></script>
 </head>
 <body>
   <div class="app" id="app">
@@ -28,12 +28,12 @@
         <div id="keyboard-object-targets" class="keyboard-object-targets" role="group" aria-label="画布对象"></div>
         <div id="context-actions" class="context-actions" hidden>
           <div id="sticker-actions" class="sticker-selection-controls" hidden>
-            <button class="selection-control selection-edit" data-action="edit" type="button" aria-label="编辑贴纸" title="编辑"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 16.8 0 3.2 3.2 0L19 8.2 15.8 5 4 16.8Z"/><path d="m13.8 7 3.2 3.2"/></svg></button>
+            <button class="selection-control selection-edit selection-edit-more" data-action="more" type="button" aria-label="编辑与更多操作" aria-expanded="false" aria-controls="sticker-more-actions" title="编辑与更多操作"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 16.8 0 3.2 3.2 0L19 8.2 15.8 5 4 16.8Z"/><path d="m13.8 7 3.2 3.2"/></svg></button>
             <button class="selection-control selection-delete" data-action="delete" type="button" aria-label="删除贴纸" title="删除"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
             <button class="selection-control selection-duplicate" data-action="duplicate" type="button" aria-label="复制贴纸" title="复制"><span>+1</span></button>
             <button class="selection-control selection-rotate" data-action="rotate" type="button" aria-label="旋转贴纸" title="旋转"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2.3 5.7"/><path d="M4 5v6h6"/></svg></button>
-            <button class="selection-control selection-more-button" data-action="more" type="button" aria-label="更多贴纸操作" aria-expanded="false" aria-controls="sticker-more-actions" title="更多"><span aria-hidden="true">•••</span></button>
             <div id="sticker-more-actions" class="selection-more-menu" hidden>
+              <button data-action="edit" type="button">编辑贴纸</button>
               <button data-action="mirror" type="button">翻转</button>
               <button data-action="backward" type="button">下移一层</button>
               <button data-action="forward" type="button">上移一层</button>
@@ -140,6 +140,8 @@
               <div class="preset-row" id="preset-row" role="group" aria-label="基础素材"></div>
             </div>
             <div id="arrow-material-panel" class="material-tab-panel" role="tabpanel" aria-labelledby="arrow-material-tab" hidden>
+              <label class="range-row arrow-width-row"><span>线条粗细</span><input id="arrow-line-width" type="range" min="2" max="12" step="1" value="5" aria-label="箭头线条粗细" /><output id="arrow-line-width-value">5</output></label>
+              <div class="sticker-color-row arrow-color-row"><span class="mini-label">颜色</span><div class="sticker-swatches" role="group" aria-label="箭头颜色"><button class="sticker-swatch" data-sticker-color="main" type="button" aria-label="照片主色"></button><button class="sticker-swatch" data-sticker-color="accent" type="button" aria-label="照片点缀色"></button><button class="sticker-swatch" data-sticker-color="dark" type="button" aria-label="照片深色"></button><button class="sticker-swatch" data-sticker-color="soft" type="button" aria-label="照片浅色"></button><button class="sticker-swatch" data-sticker-color="pattern" type="button" aria-label="背景图案色"></button></div></div>
             </div>
             <button id="sticker-advanced-open" class="detail-link" type="button" hidden>调整贴纸样式 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
           </div>
@@ -148,7 +150,7 @@
             <div class="selected-line"><span id="selected-sticker-name">已选素材</span><span>拖动 · 双指缩放</span></div>
             <label class="option-select"><span>形状</span><select id="sticker-shape" aria-label="贴纸形状"><option value="star">五角星</option><option value="sparkle">四角星</option><option value="star8">八角星</option><option value="heart">爱心</option><option value="circle">圆形</option><option value="patch">方形</option><option value="ribbon">斜贴</option><option value="question">问号</option></select></label>
             <label class="option-select"><span>样式</span><select id="sticker-fill" aria-label="贴纸样式"><option value="dots">波点</option><option value="halftone">半调</option><option value="stars">星星</option><option value="hearts">爱心</option><option value="solid">纯色</option></select></label>
-            <label class="range-row"><span>图案大小</span><input id="dot-size" type="range" min="8" max="34" value="18" aria-label="贴纸图案大小" /><output id="dot-size-value">18</output></label>
+            <label class="range-row"><span>图案大小</span><input id="dot-size" type="range" min="8" max="55" value="30" aria-label="贴纸图案大小" /><output id="dot-size-value">30</output></label>
             <label class="range-row"><span>密度</span><input id="dot-density" type="range" min="8" max="28" value="17" aria-label="贴纸图案密度" /><output id="dot-density-value">17</output></label>
             <div class="sticker-color-row"><span class="mini-label">颜色</span><div class="sticker-swatches" role="group" aria-label="推荐颜色"><button class="sticker-swatch is-active" data-sticker-color="main" type="button" aria-label="照片主色"></button><button class="sticker-swatch" data-sticker-color="accent" type="button" aria-label="照片点缀色"></button><button class="sticker-swatch" data-sticker-color="dark" type="button" aria-label="照片深色"></button><button class="sticker-swatch" data-sticker-color="soft" type="button" aria-label="照片浅色"></button><button class="sticker-swatch" data-sticker-color="pattern" type="button" aria-label="背景图案色"></button></div></div>
           </div>
