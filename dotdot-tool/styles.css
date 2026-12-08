@@ -166,19 +166,13 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .consent-kicker span { color: #62483a; font-size: 16px; font-weight: 400; line-height: 1; }
 .recognition-consent h2 { margin: 18px 0 8px; color: #292521; font-family: "STKaiti", "KaiTi", "Kaiti SC", "Songti SC", serif; font-size: 27px; font-weight: 500; line-height: 1.35; letter-spacing: .04em; }
 .recognition-consent p { margin: 0; color: #716b65; font-size: 13px; line-height: 1.7; }
-.recognition-consent .consent-intro { margin-bottom: 15px; }
-.consent-details { margin: 0; padding: 0; border-top: 1px solid #e8e5e0; border-bottom: 1px solid #e8e5e0; }
-.consent-details div { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-bottom: 1px solid #efede9; }
-.consent-details div:last-child { border-bottom: 0; }
-.consent-details dt { color: #716b65; font-size: 12px; font-weight: 600; }
-.consent-details dd { margin: 0; color: #48413b; font-size: 12px; line-height: 1.65; overflow-wrap: anywhere; }
-.recognition-consent a { color: #62483a; text-decoration: underline; text-underline-offset: 2px; }
-.recognition-consent .consent-note { margin-top: 15px; padding-left: 10px; border-left: 2px solid #62483a; color: #62483a; }
+.recognition-consent .consent-intro { margin-bottom: 8px; }
+.recognition-consent .consent-privacy { color: #8b7b6e; font-size: 11px; }
 .consent-actions { display: grid; grid-template-columns: 1fr 1.35fr; gap: 8px; margin-top: 20px; }
 .consent-actions button { min-height: 44px; padding: 10px 12px; border: 1px solid #d9d4ce; border-radius: 2px; font-size: 13px; font-weight: 600; }
 .consent-cancel { background: #fff; color: #48413b; }
 .consent-actions .consent-confirm { border-color: #4b362b; background: #4b362b; color: #fff; }
-@media (max-width: 360px) { .recognition-consent { padding: 22px 19px 19px; }.consent-details div { grid-template-columns: 56px minmax(0, 1fr); gap: 9px; } }
+@media (max-width: 360px) { .recognition-consent { padding: 22px 19px 19px; } }
 .soft-button { flex: 1; padding: 8px 3px; background: #f2ece6; color: #62564d; border-radius: 8px; font-size: 10px; }
 .soft-button.is-active { background: #fbe4df; color: #bd554c; font-weight: 750; }
 .crop-chips { margin: 7px 0 7px; }

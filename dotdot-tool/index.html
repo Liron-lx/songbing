@@ -177,15 +177,10 @@
     </div>
 
     <dialog id="recognition-consent" class="recognition-consent" aria-labelledby="recognition-consent-title">
-      <div class="consent-kicker"><span aria-hidden="true">✳</span> 识图与素材生成 · 隐私说明</div>
+      <div class="consent-kicker"><span aria-hidden="true">✳</span> 照片使用说明</div>
       <h2 id="recognition-consent-title">用这张照片开始？</h2>
-      <p class="consent-intro">确认后，照片会上传用于识别；识别摘要和配色会用于生成一组手帐素材。</p>
-      <dl class="consent-details">
-        <div><dt>照片</dt><dd>经松饼的 Vercel 服务发给阿里云百炼 Qwen，仅用于识别可见内容</dd></div>
-        <div><dt>生成</dt><dd>识别摘要和照片配色经服务端发给 OpenAI 生成素材；不再次发送原照片</dd></div>
-        <div><dt>数据处理</dt><dd>本产品不保存或公开照片；第三方处理和留存分别参见<a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer">Vercel</a>、<a href="https://www.alibabacloud.com/help/zh/model-studio/data-retention-policy" target="_blank" rel="noopener noreferrer">百炼</a>与<a href="https://developers.openai.com/api/docs/guides/your-data" target="_blank" rel="noopener noreferrer">OpenAI</a>的说明</dd></div>
-      </dl>
-      <p class="consent-note">请勿上传包含证件、隐私或其他敏感信息的照片。</p>
+      <p class="consent-intro">确认后，照片会用于识别内容；识别结果和配色会用于生成手帐素材。</p>
+      <p class="consent-privacy">松饼不会保存或公开这张照片。</p>
       <div class="consent-actions"><button id="recognition-cancel" class="consent-cancel" type="button">取消</button><button id="recognition-confirm" class="consent-confirm" type="button">识别并生成</button></div>
     </dialog>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
