@@ -8,16 +8,16 @@
   var titles = { layout: ["构图", "构图"], background: ["背景", "背景"], sticker: ["贴纸", "贴纸"], text: ["文字", "文字"], format: ["画幅", "画幅"] };
   var shapeNames = { star: "五角星", sparkle: "四角星", star8: "八角星", heart: "心形", circle: "圆形", patch: "方形", ribbon: "斜贴", question: "问号" };
   var presets = [
-    { name: "斜纸条", shape: "ribbon", fill: "solid", dotSize: .31, dotDensity: 19, color: "soft" },
-    { name: "小星点", shape: "sparkle", fill: "solid", dotSize: .28, dotDensity: 16, color: "accent" },
-    { name: "纸片", shape: "patch", fill: "solid", dotSize: .34, dotDensity: 20, color: "soft" },
-    { name: "波点心", shape: "heart", fill: "dots", dotSize: .24, dotDensity: 15, color: "accent" },
-    { name: "细点星", shape: "star", fill: "dots", dotSize: .16, dotDensity: 24, color: "dark" },
-    { name: "斜点贴", shape: "ribbon", fill: "dots", dotSize: .42, dotDensity: 11, color: "accent" },
-    { name: "纯色问号", shape: "question", fill: "solid", dotSize: .30, dotDensity: 17, color: "accent" },
-    { name: "大圆点", shape: "circle", fill: "solid", dotSize: .30, dotDensity: 17, color: "accent", defaultSize: .075 },
-    { name: "四角星", shape: "sparkle", fill: "solid", dotSize: .30, dotDensity: 17, color: "accent" },
-    { name: "小圆点", shape: "circle", fill: "solid", dotSize: .30, dotDensity: 17, color: "main", defaultSize: .036 }
+    { name: "斜纸条", shape: "ribbon", fill: "solid", dotSize: .18, dotDensity: 19, color: "soft" },
+    { name: "小星点", shape: "sparkle", fill: "solid", dotSize: .18, dotDensity: 16, color: "accent" },
+    { name: "纸片", shape: "patch", fill: "solid", dotSize: .18, dotDensity: 20, color: "soft" },
+    { name: "波点心", shape: "heart", fill: "dots", dotSize: .18, dotDensity: 15, color: "accent" },
+    { name: "细点星", shape: "star", fill: "dots", dotSize: .12, dotDensity: 24, color: "dark" },
+    { name: "斜点贴", shape: "ribbon", fill: "dots", dotSize: .24, dotDensity: 11, color: "accent" },
+    { name: "纯色问号", shape: "question", fill: "solid", dotSize: .18, dotDensity: 17, color: "accent" },
+    { name: "大圆点", shape: "circle", fill: "solid", dotSize: .18, dotDensity: 17, color: "accent", defaultSize: .075 },
+    { name: "四角星", shape: "sparkle", fill: "solid", dotSize: .18, dotDensity: 17, color: "accent" },
+    { name: "小圆点", shape: "circle", fill: "solid", dotSize: .18, dotDensity: 17, color: "main", defaultSize: .036 }
   ];
   var materialAssets = window.SCRAPBOOK_CATALOG || [];
   var materialById = {}, materialImages = {}, materialSourceImages = {};
@@ -505,7 +505,7 @@
       userPositioned: false, compositionRole: "textPaper" });
     [0, 1, 2, 3, 4].forEach(function (i) {
       state.stickers.push({ id: state.nextId++, name: i === 0 ? "大圆点" : "小圆点", shape: "circle", fill: "solid", basicMaterial: true, x: .5, y: .5,
-        size: .04, dotSize: .3, dotDensity: 17, color: i % 2 ? "main" : "accent", rotation: 0, flipped: false,
+        size: .04, dotSize: .18, dotDensity: 17, color: i % 2 ? "main" : "accent", rotation: 0, flipped: false,
         generated: true, userPositioned: false, compositionRole: "dot", dotIndex: i,
         layer: "around" });
     });
