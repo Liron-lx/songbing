@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#fffefc" />
   <title>松饼</title>
-  <link rel="stylesheet" href="./styles.css?v=15" />
+  <link rel="stylesheet" href="./styles.css?v=16" />
   <script src="./assets/scrapbook/catalog.js?v=2" defer></script>
   <script src="./assets/generated-materials/catalog.js?v=1" defer></script>
   <script src="./material-sheet.js?v=1" defer></script>
   <script src="./ai-config.js?v=4" defer></script>
-  <script src="./app.js?v=17" defer></script>
+  <script src="./app.js?v=20" defer></script>
 </head>
 <body>
   <div class="app" id="app">
@@ -142,22 +142,19 @@
           <div id="sticker-advanced" hidden>
           <div class="sticker-controls" id="sticker-controls">
             <div class="selected-line"><span id="selected-sticker-name">已选素材</span><span>拖动 · 双指缩放</span></div>
-            <div class="option-row"><span class="mini-label">形状</span><div class="chips" role="group" aria-label="贴纸形状"><button class="chip" data-shape="star" type="button">五角星</button><button class="chip" data-shape="sparkle" type="button">四角星</button><button class="chip" data-shape="star8" type="button">八角星</button><button class="chip" data-shape="heart" type="button">爱心</button><button class="chip" data-shape="circle" type="button">圆</button><button class="chip" data-shape="patch" type="button">方</button><button class="chip" data-shape="ribbon" type="button">斜贴</button><button class="chip" data-shape="question" type="button">问号</button></div></div>
-            <div class="option-row"><span class="mini-label">填充</span><div class="chips" role="group" aria-label="贴纸填充"><button class="chip" data-fill="dots" type="button">波点</button><button class="chip" data-fill="halftone" type="button">半调</button><button class="chip" data-fill="stars" type="button">星星</button><button class="chip" data-fill="hearts" type="button">爱心</button><button class="chip" data-fill="solid" type="button">纯色</button></div></div>
+            <label class="option-select"><span>形状</span><select id="sticker-shape" aria-label="贴纸形状"><option value="star">五角星</option><option value="sparkle">四角星</option><option value="star8">八角星</option><option value="heart">爱心</option><option value="circle">圆形</option><option value="patch">方形</option><option value="ribbon">斜贴</option><option value="question">问号</option></select></label>
+            <label class="option-select"><span>样式</span><select id="sticker-fill" aria-label="贴纸样式"><option value="dots">波点</option><option value="halftone">半调</option><option value="stars">星星</option><option value="hearts">爱心</option><option value="solid">纯色</option></select></label>
             <label class="range-row"><span>图案大小</span><input id="dot-size" type="range" min="8" max="55" value="30" aria-label="贴纸图案大小" /><output id="dot-size-value">30</output></label>
             <label class="range-row"><span>密度</span><input id="dot-density" type="range" min="8" max="28" value="17" aria-label="贴纸图案密度" /><output id="dot-density-value">17</output></label>
-            <div class="sticker-color-row"><span class="mini-label">颜色</span><div class="chips" role="group" aria-label="贴纸颜色"><button class="chip is-active" data-sticker-color="main" type="button">主色</button><button class="chip" data-sticker-color="accent" type="button">跳色</button><button class="chip" data-sticker-color="dark" type="button">深色</button></div><label class="color-pick"><input id="sticker-custom-color" type="color" aria-label="自定义贴纸颜色" /></label></div>
+            <div class="sticker-color-row"><span class="mini-label">颜色</span><div class="sticker-swatches" role="group" aria-label="推荐颜色"><button class="sticker-swatch is-active" data-sticker-color="main" type="button" aria-label="照片主色"></button><button class="sticker-swatch" data-sticker-color="accent" type="button" aria-label="照片点缀色"></button><button class="sticker-swatch" data-sticker-color="dark" type="button" aria-label="照片深色"></button><button class="sticker-swatch" data-sticker-color="soft" type="button" aria-label="照片浅色"></button><button class="sticker-swatch" data-sticker-color="pattern" type="button" aria-label="背景图案色"></button></div></div>
           </div>
           </div>
         </div>
 
         <div class="sheet-panel" data-panel="text" hidden>
           <div class="text-editor">
-            <label for="text-content">文字内容</label>
-            <textarea id="text-content" rows="2" maxlength="120" placeholder="输入想放在画布上的文字"></textarea>
-            <div class="text-size-control"><span>对齐</span><div class="chips" role="group" aria-label="文字对齐"><button class="chip is-active" data-text-align="left" type="button">左</button><button class="chip" data-text-align="center" type="button">中</button><button class="chip" data-text-align="right" type="button">右</button></div></div>
+            <textarea id="text-content" rows="1" maxlength="120" aria-label="画布文字" placeholder="点击输入文字"></textarea>
             <div class="text-size-control"><span>字号</span><div class="chips" role="group" aria-label="文字字号"><button class="chip" data-text-size="small" type="button">小</button><button class="chip is-active" data-text-size="medium" type="button">中</button><button class="chip" data-text-size="large" type="button">大</button></div></div>
-            <button id="add-text" class="add-text" type="button">添加到画布</button>
           </div>
         </div>
 

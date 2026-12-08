@@ -39,9 +39,9 @@
     photoBox: { x: .16, y: .19, w: .68, h: .62 },
     crop: "free", cropZoom: 1, focusX: .5, focusY: .5, cropMode: false,
     stickers: [], nextId: 1, selectedId: null, selectedPhoto: false,
-    panel: null, advanced: false, history: [], initialRecognition: false, textDraft: "", textSize: "medium", textAlign: "left"
+    panel: null, advanced: false, history: [], initialRecognition: false, textDraft: "", textSize: "medium"
   };
-  var drag = null, pinch = null, touchPoints = {}, toastTimer = null, schemeReturn = null;
+  var drag = null, pinch = null, touchPoints = {}, toastTimer = null, schemeReturn = null, textInputRemembered = false;
   var generationController = null, photoSession = 0;
   var snapGuides = { x: null, y: null };
 
@@ -106,8 +106,16 @@
     for (var i = 0; i < nodes.length; i++) nodes[i].classList.toggle("is-active", nodes[i].getAttribute("data-" + attribute) === value);
   }
   function setPanel(panel) {
+    var previousText = selectedSticker();
+    if (state.panel === "text" && panel !== "text" && previousText && previousText.draft && !String(previousText.text || "").trim()) {
+      state.stickers = state.stickers.filter(function (sticker) { return sticker.id !== previousText.id; });
+      state.selectedId = null;
+    }
     state.panel = panel;
     state.advanced = false;
+    var selectedText = selectedSticker();
+    if (panel === "text" && (!selectedText || selectedText.text === undefined)) createTextBlock("", true);
+    $("stage-hint").textContent = state.cropMode ? "九宫格辅助构图 · 拖动调整取景 · 双指缩放" : panel === "text" ? "点击文字框输入 · 拖动调整位置" : panel === "sticker" && selectedSticker() && selectedSticker().arrow ? "拖动两端调整方向 · 拖动中点调整弧线" : "点选照片或贴纸，单指移动 · 双指缩放";
     $("tool-sheet").hidden = !panel;
     var panels = document.querySelectorAll("[data-panel]");
     for (var i = 0; i < panels.length; i++) panels[i].hidden = panels[i].getAttribute("data-panel") !== panel;
@@ -115,6 +123,7 @@
     syncPanelDepth();
     syncStickerControls();
     render();
+    if (panel === "text") syncViewportHeight();
   }
   function setAdvanced(value) {
     if (value && state.panel === "sticker" && (!selectedSticker() || selectedSticker().assetId || selectedSticker().arrow || selectedSticker().text !== undefined)) return;
@@ -131,7 +140,9 @@
     $("tool-sheet").classList.toggle("is-expanded", advanced);
     if (state.panel) {
       $("sheet-kicker").textContent = titles[state.panel][0];
-      $("sheet-title").textContent = advanced ? (state.panel === "sticker" ? "贴纸样式" : "背景设置") : titles[state.panel][1];
+      var selected = selectedSticker();
+      $("sheet-title").textContent = advanced ? (state.panel === "sticker" ? selected && selected.basicMaterial ? "基础素材" : "贴纸样式" : "背景设置") : titles[state.panel][1];
+      $("sheet-back").setAttribute("aria-label", advanced && selected && selected.basicMaterial ? "返回基础素材" : "返回素材");
     }
   }
   function syncUi() {
@@ -143,7 +154,7 @@
     selectGroup("format", state.format); selectGroup("crop", state.crop);
     $("selected-scheme-name").textContent = (state.schemes[state.schemeIndex] || makeSchemes(state.hue)[0]).name;
     $("crop-options").hidden = !state.cropMode;
-    $("stage-hint").textContent = state.cropMode ? "九宫格辅助构图 · 拖动调整取景 · 双指缩放" : "点选照片或贴纸，单指移动 · 双指缩放";
+    $("stage-hint").textContent = state.cropMode ? "九宫格辅助构图 · 拖动调整取景 · 双指缩放" : state.panel === "text" ? "点击文字框输入 · 拖动调整位置" : state.panel === "sticker" && selectedSticker() && selectedSticker().arrow ? "拖动两端调整方向 · 拖动中点调整弧线" : "点选照片或贴纸，单指移动 · 双指缩放";
     updateSwatches(); syncStickerControls(); updateColorInputs(); renderLayoutTiles(); renderPatternTiles(); renderPresetTiles();
   }
   function selectedSticker() {
@@ -153,31 +164,39 @@
   function syncStickerControls() {
     var s = selectedSticker();
     if (!s && state.panel === "sticker" && state.advanced) { state.advanced = false; syncPanelDepth(); }
-    $("text-content").value = s && s.text !== undefined ? s.text : state.textDraft;
-    $("add-text").textContent = s && s.text !== undefined ? "更新文字" : "添加到画布";
+    if (document.activeElement !== $("text-content")) $("text-content").value = s && s.text !== undefined ? s.text : state.textDraft;
     $("sticker-controls").hidden = !!s && (!!s.arrow || s.text !== undefined);
     selectGroup("text-size", s && s.text !== undefined ? s.textSize || state.textSize : state.textSize);
-    selectGroup("text-align", s && s.text !== undefined ? s.align || state.textAlign : state.textAlign);
     if (!s) { $("sticker-advanced-open").hidden = true; return; }
     $("selected-sticker-name").textContent = s.arrow ? "手绘箭头" : s.text !== undefined ? "文字块" : "已选素材";
     var asset = s.assetId && materialById[s.assetId];
     $("sticker-advanced-open").hidden = !s || !!asset || !!s.arrow || s.text !== undefined;
     if (asset) return;
     if (s.arrow || s.text !== undefined) return;
-    selectGroup("shape", s.shape); selectGroup("fill", s.fill);
+    $("sticker-shape").value = s.shape; $("sticker-fill").value = s.fill;
     $("dot-size").value = Math.round(s.dotSize * 100); $("dot-size-value").textContent = Math.round(s.dotSize * 100);
     $("dot-density").value = s.dotDensity; $("dot-density-value").textContent = s.dotDensity;
     $("sticker-controls").querySelectorAll(".range-row").forEach(function (row) { row.hidden = s.fill === "solid"; });
     selectGroup("sticker-color", s.color);
-    updateColorInputs();
+    updateStickerSwatches();
   }
   function updateColorInputs() {
     var colors = palette();
     $("background-color").value = colors.paper;
     $("pattern-color").value = colors.pattern;
-    var s = selectedSticker();
-    var stickerDefault = !s ? colors.main : colors[s.color] || colors.main;
-    $("sticker-custom-color").value = s && s.customColor ? s.customColor : stickerDefault;
+    updateStickerSwatches();
+  }
+  function updateStickerSwatches() {
+    var colors = palette(), s = selectedSticker();
+    document.querySelectorAll("[data-sticker-color]").forEach(function (button) {
+      var role = button.getAttribute("data-sticker-color");
+      button.style.backgroundColor = colors[role] || colors.main;
+      button.classList.toggle("is-active", !!s && s.color === role && !s.customColor);
+    });
+  }
+  function syncViewportHeight() {
+    if (!window.visualViewport) return;
+    document.documentElement.style.setProperty("--app-height", window.visualViewport.height + "px");
   }
   function updateSwatches() {
     var row = $("photo-swatches"); row.innerHTML = "";
@@ -254,7 +273,7 @@
     var preset = presets[index];
     return { id: state.nextId++, name: preset.name, shape: preset.shape, fill: preset.fill,
       x: x, y: y, size: size, dotSize: preset.dotSize, dotDensity: preset.dotDensity, color: preset.color,
-      rotation: 0, flipped: false, customColor: null, layer: "around" };
+      rotation: 0, flipped: false, customColor: null, layer: "around", basicMaterial: true, presetIndex: index };
   }
   function materialLayer(asset) {
     return asset.group === "纸张" ? "behind" : asset.group === "胶带" || asset.group === "夹子" ? "front" : "around";
@@ -441,7 +460,7 @@
         rotation: 0, flipped: false, layer: materialLayer(asset), generated: true, userPositioned: false, compositionRole: role });
     });
     [0, 1, 2, 3].forEach(function (i) {
-      state.stickers.push({ id: state.nextId++, name: i === 0 ? "大圆点" : "小圆点", shape: "circle", fill: "solid", x: .5, y: .5,
+      state.stickers.push({ id: state.nextId++, name: i === 0 ? "大圆点" : "小圆点", shape: "circle", fill: "solid", basicMaterial: true, x: .5, y: .5,
         size: .04, dotSize: .3, dotDensity: 17, color: i % 2 ? "main" : "accent", rotation: 0, flipped: false,
         generated: true, userPositioned: false, compositionRole: "dot", dotIndex: i,
         layer: "around" });
@@ -721,8 +740,10 @@
         });
         lines.push(line);
       });
-      c.fillStyle = s.textColor || colors.dark; c.textAlign = s.align || "left"; c.textBaseline = "middle";
+      var emptyDraft = !String(s.text || "").trim();
+      c.fillStyle = emptyDraft ? "#9a8d83" : s.textColor || colors.dark; c.textAlign = s.align || "left"; c.textBaseline = "middle";
       var startX = s.align === "center" ? 0 : s.align === "right" ? maxWidth / 2 : -maxWidth / 2;
+      if (emptyDraft) lines = ["点击输入文字"];
       lines.forEach(function (line, i) { c.fillText(line, startX, (i - (lines.length - 1) / 2) * fontSize * 1.35, maxWidth); });
       c.restore(); return;
     }
@@ -861,7 +882,7 @@
     }
     if (s && s.arrow) {
       var geometry = arrowGeometry(s, w, h);
-      [[geometry.start.x, geometry.start.y, "#fff"], [geometry.end.x, geometry.end.y, "#f0a33a"]].forEach(function (p) {
+      [[geometry.start.x, geometry.start.y, "#fff"], [geometry.control.x, geometry.control.y, "#fff"], [geometry.end.x, geometry.end.y, "#f0a33a"]].forEach(function (p) {
         c.beginPath(); c.arc(p[0], p[1], Math.max(8, w * .018), 0, Math.PI * 2); c.fillStyle = p[2]; c.fill();
         c.lineWidth = Math.max(2, w * .003); c.strokeStyle = "#59483c"; c.stroke();
         c.beginPath(); c.arc(p[0], p[1], Math.max(2, w * .005), 0, Math.PI * 2); c.fillStyle = "#59483c"; c.fill();
@@ -937,7 +958,7 @@
   }
   function render() {
     sizeCanvas();
-    var showSelection = !state.panel || state.panel === "sticker" || state.selectedPhoto;
+    var showSelection = !state.panel || state.panel === "sticker" || state.panel === "text" || state.selectedPhoto;
     drawScene(ctx, canvas.width, canvas.height, state.photoBox, state.stickers, state.background, showSelection);
     positionContextActions();
   }
@@ -1086,7 +1107,8 @@
     var active = selectedSticker(), box = state.photoBox, r = photoRect(w, h, box), target = null;
     if (active && active.arrow && !state.cropMode) {
       var activeGeometry = arrowGeometry(active, w, h);
-      if (hitHandle(p.x, p.y, activeGeometry.start.x, activeGeometry.start.y)) target = { type: "arrow-start", id: active.id };
+      if (hitHandle(p.x, p.y, activeGeometry.control.x, activeGeometry.control.y)) target = { type: "arrow-curve", id: active.id };
+      else if (hitHandle(p.x, p.y, activeGeometry.start.x, activeGeometry.start.y)) target = { type: "arrow-start", id: active.id };
       else if (hitHandle(p.x, p.y, activeGeometry.end.x, activeGeometry.end.y)) target = { type: "arrow-end", id: active.id };
     }
     if (!target && active && !active.arrow && !state.cropMode) {
@@ -1154,6 +1176,14 @@
       var rect = canvas.getBoundingClientRect();
       var stickerX = snapCenter(s.x, 0, rect.width), stickerY = snapCenter(s.y, 0, rect.height);
       s.x = stickerX.position; s.y = stickerY.position; snapGuides = { x: stickerX.guide, y: stickerY.guide };
+    } else if (drag.type === "arrow-curve") {
+      var curveSticker = selectedSticker(); if (!curveSticker || !curveSticker.arrow) return;
+      var startX = drag.arrow.start.x * canvas.width, startY = drag.arrow.start.y * canvas.height;
+      var endX = drag.arrow.end.x * canvas.width, endY = drag.arrow.end.y * canvas.height;
+      var lineX = endX - startX, lineY = endY - startY, length = Math.max(1, Math.hypot(lineX, lineY));
+      var midX = (startX + endX) / 2, midY = (startY + endY) / 2;
+      curveSticker.arrow.curve = clamp(((p.x - midX) * (-lineY / length) + (p.y - midY) * (lineX / length)) / length, -.45, .45);
+      curveSticker.userPositioned = true;
     } else if (drag.type === "arrow-start" || drag.type === "arrow-end") {
       var endpointSticker = selectedSticker(); if (!endpointSticker || !endpointSticker.arrow) return;
       var endpointName = drag.type === "arrow-start" ? "start" : "end";
@@ -1196,10 +1226,20 @@
     delete touchPoints[e.pointerId]; if (Object.keys(touchPoints).length < 2) pinch = null;
     var openSticker = e.type === "pointerup" && !Object.keys(touchPoints).length && !!selectedSticker();
     var openPhoto = e.type === "pointerup" && !Object.keys(touchPoints).length && state.selectedPhoto;
+    var textTap = openSticker && selectedSticker().text !== undefined && drag && Math.hypot(point(e).x - drag.startX, point(e).y - drag.startY) < 10;
     drag = null; snapGuides = { x: null, y: null }; renderLayoutTiles();
     if (openSticker) {
-      var desiredPanel = selectedSticker().text !== undefined ? "text" : "sticker";
+      var chosen = selectedSticker(), desiredPanel = chosen.text !== undefined ? "text" : "sticker";
       if (state.panel !== desiredPanel) setPanel(desiredPanel);
+      if (chosen.assetId) { selectMaterialTab("scrapbook"); if (state.advanced) setAdvanced(false); }
+      else if (chosen.basicMaterial) {
+        selectMaterialTab("basic");
+        if (!state.advanced) setAdvanced(true);
+      } else if (state.advanced) setAdvanced(false);
+      if (textTap) {
+        $("text-content").focus({ preventScroll: true });
+        $("text-content").scrollIntoView({ block: "nearest" });
+      }
     }
     else if (openPhoto) render();
   }
@@ -1245,21 +1285,13 @@
     if (s && s.text !== undefined && s.textSize !== size) { remember(); s.textSize = size; s.userCustomized = true; render(); }
     selectGroup("text-size", size);
   });
-  bindButtons("text-align", function (align) {
-    state.textAlign = align;
-    var s = selectedSticker();
-    if (s && s.text !== undefined && s.align !== align) { remember(); s.align = align; s.userCustomized = true; render(); }
-    selectGroup("text-align", align);
-  });
-  function createTextBlock(content) {
-    if (!content.trim()) { toast("先写下想放在画布上的文字"); return; }
-    remember();
-    var position = state.layout === "left" ? { x: .79, y: .47, size: .34 } : state.layout === "right" ? { x: .21, y: .47, size: .34 } : { x: .50, y: .20, size: .58 };
-    var textSticker = { id: state.nextId++, name: "文字块", text: content, align: state.textAlign,
+  function createTextBlock(content, draft) {
+    var position = { x: .5, y: .72, size: .58 };
+    var textSticker = { id: state.nextId++, name: "文字块", text: content, draft: !!draft, align: "left",
       textSize: state.textSize, x: position.x, y: position.y, size: position.size,
       layer: "around", textColor: palette().dark, rotation: 0, flipped: false, generated: false };
+    if (!draft) remember();
     state.stickers.push(textSticker); state.selectedId = textSticker.id; state.selectedPhoto = false; state.textDraft = content;
-    setPanel("text"); syncStickerControls(); render(); toast("文字已添加，可在画布上拖动");
   }
   function createArrow() {
     remember();
@@ -1277,18 +1309,18 @@
     state.stickers.push(arrow); state.selectedId = arrow.id; state.selectedPhoto = false;
     setPanel("sticker"); syncStickerControls(); render(); toast("手绘箭头已添加，拖动两端调整指向");
   }
-  $("add-text").addEventListener("click", function () {
-    var content = $("text-content").value;
-    if (!content.trim()) { toast("先写下想放在画布上的文字"); return; }
-    var existing = selectedSticker();
-    if (existing && existing.text !== undefined) {
-      if (existing.text !== content) { remember(); existing.text = content; existing.userCustomized = true; render(); }
-      state.textDraft = content;
-      toast("文字已更新"); return;
+  $("text-content").addEventListener("focus", function () { textInputRemembered = false; document.documentElement.classList.add("text-keyboard-open"); });
+  $("text-content").addEventListener("blur", function () { document.documentElement.classList.remove("text-keyboard-open"); });
+  $("text-content").addEventListener("input", function () {
+    var content = $("text-content").value, s = selectedSticker();
+    if (s && s.text !== undefined) {
+      if (!textInputRemembered) { remember(); textInputRemembered = true; }
+      s.text = content; s.draft = !content.trim(); s.userCustomized = !!content.trim();
     }
-    createTextBlock(content);
+    state.textDraft = content;
+    render();
   });
-  $("text-content").addEventListener("input", function () { state.textDraft = $("text-content").value; });
+  $("text-content").addEventListener("change", function () { textInputRemembered = false; });
   $("add-arrow").addEventListener("click", createArrow);
   bindButtons("pattern", function (pattern) {
     remember(); state.background = pattern;
@@ -1325,8 +1357,8 @@
     syncUi(); render();
   });
   bindButtons("crop", setCrop);
-  bindButtons("shape", function (shape) { var s = selectedSticker(); if (!s) return; remember(); s.shape = shape; s.userCustomized = true; syncStickerControls(); render(); });
-  bindButtons("fill", function (fill) { var s = selectedSticker(); if (!s) return; remember(); s.fill = fill; s.userCustomized = true; syncStickerControls(); render(); });
+  $("sticker-shape").addEventListener("change", function () { var s = selectedSticker(); if (!s) return; remember(); s.shape = this.value; s.userCustomized = true; syncStickerControls(); render(); });
+  $("sticker-fill").addEventListener("change", function () { var s = selectedSticker(); if (!s) return; remember(); s.fill = this.value; s.userCustomized = true; syncStickerControls(); render(); });
   bindButtons("sticker-color", function (color) { var s = selectedSticker(); if (!s) return; remember(); s.color = color; s.customColor = null; s.userCustomized = true; syncStickerControls(); updateColorInputs(); render(); });
   function bindRange(id, field, divisor) {
     var input = $(id), changing = false;
@@ -1355,12 +1387,11 @@
   function bindColor(id, apply) {
     var input = $(id), changing = false;
     input.addEventListener("pointerdown", function () { remember(); changing = true; });
-    input.addEventListener("input", function () { if (!changing) { remember(); changing = true; } apply(input.value); var s = selectedSticker(); if (s && input.id === "sticker-custom-color") s.userCustomized = true; render(); renderLayoutTiles(); renderPatternTiles(); renderPresetTiles(); });
+    input.addEventListener("input", function () { if (!changing) { remember(); changing = true; } apply(input.value); render(); renderLayoutTiles(); renderPatternTiles(); renderPresetTiles(); });
     input.addEventListener("change", function () { changing = false; });
   }
   bindColor("background-color", function (value) { state.backgroundColor = value; });
   bindColor("pattern-color", function (value) { state.patternColor = value; });
-  bindColor("sticker-custom-color", function (value) { var s = selectedSticker(); if (s) s.customColor = value; });
   $("close-sheet").addEventListener("click", function () { setPanel(null); });
   $("undo-button").addEventListener("click", undo);
   $("save-button").addEventListener("click", save);
@@ -1408,6 +1439,12 @@
     syncStickerControls(); render();
   });
   window.addEventListener("resize", positionContextActions);
+  if (window.visualViewport) {
+    syncViewportHeight();
+    window.visualViewport.addEventListener("resize", function () { syncViewportHeight(); positionContextActions(); });
+    window.visualViewport.addEventListener("scroll", positionContextActions);
+  }
+  window.addEventListener("orientationchange", syncViewportHeight);
 
   presets.forEach(function (preset, i) {
     var button = document.createElement("button"); button.type = "button"; button.className = "preset-tile";
