@@ -16,7 +16,6 @@
   <div class="app" id="app">
     <header class="topbar">
       <div class="brand" aria-label="松饼"><img class="brand-logo" src="./assets/songbing-logo.svg?v=6" alt="" aria-hidden="true" /><span>松饼</span></div>
-      <div class="creation-actions" id="creation-actions" hidden><button id="creation-back" class="creation-change-photo" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m5 17 5-5 3 3 2-2 4 4"/></svg>更换照片</button></div>
       <div class="header-actions" id="header-actions" hidden>
         <button id="undo-button" class="icon-button undo-button" type="button" aria-label="撤销" title="撤销"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 14 5 10l4-4"/><path d="M5 10h8a6 6 0 0 1 0 12h-2"/></svg></button>
         <button id="save-button" class="icon-button save-button" type="button" aria-label="保存图片" title="保存图片"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m0 0 5-5m-5 5-5-5"/><path d="M5 16v4h14v-4"/></svg></button>
@@ -62,7 +61,10 @@
     </section>
 
     <section class="creation-mode" id="creation-mode" aria-label="选择拼贴推荐方式" hidden>
-      <img id="creation-photo" class="creation-photo" alt="刚选择的照片" />
+      <div class="creation-photo-frame">
+        <img id="creation-photo" class="creation-photo" alt="刚选择的照片" />
+        <div class="creation-actions" id="creation-actions" hidden><button id="creation-back" class="creation-change-photo" type="button" aria-label="更换当前照片" title="更换当前照片"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m5 17 5-5 3 3 2-2 4 4"/></svg>换一张</button></div>
+      </div>
       <div class="creation-mode-actions">
         <button id="recognize-first" class="creation-choice" type="button"><span><strong>识别图片内容</strong><small>按照片主题匹配手帐素材</small></span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
         <button id="recommend-by-color" class="creation-choice" type="button"><span><strong>按颜色推荐</strong><small>只根据照片色彩搭配，直接开始</small></span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></button>
