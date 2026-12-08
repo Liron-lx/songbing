@@ -42,7 +42,7 @@
     panel: null, advanced: false, history: [], initialRecognition: false, textDraft: "", textSize: "medium"
   };
   var drag = null, pinch = null, touchPoints = {}, toastTimer = null, schemeReturn = null, textInputRemembered = false;
-  var generationController = null, photoSession = 0;
+  var generationController = null, photoSession = 0, hasUnsavedWork = false, pendingPhotoFile = null, isSaving = false, editRevision = 0;
   var snapGuides = { x: null, y: null };
 
   function clamp(n, min, max) { return Math.max(min, Math.min(max, n)); }
@@ -97,11 +97,16 @@
       crop: state.crop, cropZoom: state.cropZoom, focusX: state.focusX, focusY: state.focusY,
       stickers: JSON.parse(JSON.stringify(state.stickers)), selectedId: state.selectedId, selectedPhoto: state.selectedPhoto };
   }
-  function remember() { state.history.push(snapshot()); if (state.history.length > 30) state.history.shift(); }
+  function remember() {
+    state.history.push(snapshot()); if (state.history.length > 30) state.history.shift();
+    editRevision++;
+    if (state.photo) hasUnsavedWork = true;
+  }
   function undo() {
     if (!state.history.length) { toast("还没有可以撤销的调整"); return; }
     var old = state.history.pop();
     Object.keys(old).forEach(function (key) { state[key] = old[key]; });
+    editRevision++; hasUnsavedWork = true;
     state.schemes = makeSchemes(state.hue);
     syncUi(); render(); toast("已撤销上一步");
   }
@@ -275,7 +280,35 @@
   function reflowDefaultLayout(format) {
     var data = layoutData(state.layout, format);
     state.photoBox = Object.assign({}, data.box);
-    placeGeneratedComposition(state.stickers, state.layout, state.photoBox);
+    placeComposition(state.stickers, state.layout, state.photoBox);
+  }
+  function fitCompositionToFormat(from, to) {
+    var oldSize = sizes[from], newSize = sizes[to];
+    var scale = Math.min(newSize[0] / oldSize[0], newSize[1] / oldSize[1]);
+    var offsetX = (newSize[0] - oldSize[0] * scale) / 2;
+    var offsetY = (newSize[1] - oldSize[1] * scale) / 2;
+    var scaleX = oldSize[0] * scale / newSize[0], scaleY = oldSize[1] * scale / newSize[1];
+    var oldBox = state.photoBox;
+    state.photoBox = {
+      x: (oldBox.x * oldSize[0] * scale + offsetX) / newSize[0],
+      y: (oldBox.y * oldSize[1] * scale + offsetY) / newSize[1],
+      w: oldBox.w * scaleX, h: oldBox.h * scaleY
+    };
+    state.photoBox.x = clamp(state.photoBox.x, -.08, 1.08 - state.photoBox.w);
+    state.photoBox.y = clamp(state.photoBox.y, -.08, 1.08 - state.photoBox.h);
+    state.stickers.forEach(function (s) {
+      s.x = clamp((s.x * oldSize[0] * scale + offsetX) / newSize[0], .015, .985);
+      s.y = clamp((s.y * oldSize[1] * scale + offsetY) / newSize[1], .02, .98);
+      s.size *= scaleX;
+      if (s.baseSize) s.baseSize *= scaleX;
+      if (s.arrow) {
+        s.arrow.start.x = clamp((s.arrow.start.x * oldSize[0] * scale + offsetX) / newSize[0], .015, .985);
+        s.arrow.start.y = clamp((s.arrow.start.y * oldSize[1] * scale + offsetY) / newSize[1], .02, .98);
+        s.arrow.end.x = clamp((s.arrow.end.x * oldSize[0] * scale + offsetX) / newSize[0], .015, .985);
+        s.arrow.end.y = clamp((s.arrow.end.y * oldSize[1] * scale + offsetY) / newSize[1], .02, .98);
+        s.x = (s.arrow.start.x + s.arrow.end.x) / 2; s.y = (s.arrow.start.y + s.arrow.end.y) / 2;
+      }
+    });
   }
   function newSticker(index, x, y, size) {
     var preset = presets[index];
@@ -325,44 +358,72 @@
       ]
     };
   }
-  function placeGeneratedComposition(stickers, layout, box) {
-    var coordinates = compositionCoordinates(layout, box), dotIndex = 0;
+  function extraCompositionSpots(layout) {
+    var mirror = layout === "right";
+    function mx(x) { return mirror ? 1 - x : x; }
+    if (layout === "lower") return [
+      { x: .10, y: .12 }, { x: .90, y: .13 }, { x: .10, y: .38 }, { x: .90, y: .42 },
+      { x: .12, y: .91 }, { x: .88, y: .91 }, { x: .08, y: .61 }, { x: .92, y: .65 },
+      { x: .27, y: .12 }, { x: .73, y: .13 }, { x: .12, y: .53 }, { x: .88, y: .53 }
+    ];
+    return [
+      { x: mx(.88), y: .12 }, { x: mx(.91), y: .78 }, { x: mx(.66), y: .14 }, { x: mx(.09), y: .84 },
+      { x: mx(.92), y: .62 }, { x: mx(.08), y: .12 }, { x: mx(.65), y: .88 }, { x: mx(.94), y: .90 },
+      { x: mx(.12), y: .49 }, { x: mx(.89), y: .20 }, { x: mx(.72), y: .68 }, { x: mx(.30), y: .88 }
+    ];
+  }
+  function placeComposition(stickers, layout, box) {
+    var coordinates = compositionCoordinates(layout, box), extras = extraCompositionSpots(layout), dotIndex = 0, extraIndex = 0;
     stickers.forEach(function (s) {
-      if (!s.generated || s.userPositioned || s.userCustomized) return;
-      var spot = coordinates[s.compositionRole];
-      if (s.compositionRole === "dot") spot = coordinates.dots[dotIndex++ % coordinates.dots.length];
-      if (!spot) return;
-      if (s.compositionRole === "arrow" && spot.arrow) {
+      var role = s.compositionRole, spot = role && coordinates[role];
+      if (role === "dot") spot = coordinates.dots[dotIndex++ % coordinates.dots.length];
+      if (!spot) {
+        spot = Object.assign({ size: clamp(s.size || .16, .09, s.text !== undefined ? .42 : .28), layer: s.layer || "around" }, extras[extraIndex++ % extras.length]);
+      }
+      if (s.arrow && role === "arrow" && spot.arrow) {
         s.arrow = JSON.parse(JSON.stringify(spot.arrow));
         s.x = (spot.arrow.start.x + spot.arrow.end.x) / 2; s.y = (spot.arrow.start.y + spot.arrow.end.y) / 2;
-        s.layer = spot.layer || s.layer; return;
+        s.layer = spot.layer || s.layer; s.userPositioned = false; return;
+      }
+      if (s.arrow && !spot.arrow) {
+        var oldCenterX = (s.arrow.start.x + s.arrow.end.x) / 2, oldCenterY = (s.arrow.start.y + s.arrow.end.y) / 2;
+        var moveX = spot.x - oldCenterX, moveY = spot.y - oldCenterY;
+        s.arrow.start.x = clamp(s.arrow.start.x + moveX, .02, .98); s.arrow.start.y = clamp(s.arrow.start.y + moveY, .02, .98);
+        s.arrow.end.x = clamp(s.arrow.end.x + moveX, .02, .98); s.arrow.end.y = clamp(s.arrow.end.y + moveY, .02, .98);
+        s.x = (s.arrow.start.x + s.arrow.end.x) / 2; s.y = (s.arrow.start.y + s.arrow.end.y) / 2;
+        s.userPositioned = false; return;
       }
       var effectiveSize = spot.size || s.size;
       var halfX = effectiveSize * .5, halfY = halfX;
       if (s.assetId && materialImages[s.assetId]) {
-        var img = materialImages[s.assetId], ratio = img.naturalWidth ? img.naturalHeight / img.naturalWidth : 1;
+        var img = materialImages[s.assetId], asset = materialById[s.assetId], crop = asset && asset.crop;
+        var ratio = crop ? crop[3] / crop[2] : img.naturalWidth ? img.naturalHeight / img.naturalWidth : 1;
         halfY = halfX * ratio * sizes[state.format][0] / sizes[state.format][1];
       } else if (s.text !== undefined) {
         halfX = Math.min(effectiveSize, .68) * .5;
         halfY = s.textRole === "date" ? .045 : s.textRole === "kicker" ? .018 : .06;
       }
-      s.x = clamp(spot.x, halfX + .012, .988 - halfX);
-      s.y = clamp(spot.y, halfY + .018, .982 - halfY);
+      s.x = clamp(spot.x, halfX + .02, .98 - halfX);
+      s.y = clamp(spot.y, halfY + .025, .975 - halfY);
       s.size = effectiveSize;
       if (spot.layer) s.layer = spot.layer;
-      if (spot.rotation !== undefined) s.rotation = spot.rotation;
-      if (spot.color) s.color = spot.color;
-      if (spot.align) s.align = spot.align;
-      if (spot.textSize) s.textSize = spot.textSize;
+      if (role && !s.userCustomized) {
+        if (spot.rotation !== undefined) s.rotation = spot.rotation;
+        if (spot.color) s.color = spot.color;
+        if (spot.align) s.align = spot.align;
+        if (spot.textSize) s.textSize = spot.textSize;
+      }
       if (spot.arrow) s.arrow = JSON.parse(JSON.stringify(spot.arrow));
+      s.userPositioned = false;
     });
   }
   function applyLayout(name, shouldRemember) {
+    if (name === state.layout) return;
     if (shouldRemember) remember();
     var data = layoutData(name); state.layout = name; state.photoBox = Object.assign({}, data.box);
-    placeGeneratedComposition(state.stickers, name, state.photoBox);
-    state.selectedId = null; state.selectedPhoto = false; state.cropMode = false; state.crop = "free";
-    state.cropZoom = 1; state.focusX = .5; state.focusY = .5;
+    placeComposition(state.stickers, name, state.photoBox);
+    if (state.crop !== "free") reshapePhotoBox(cropAspect(state.crop));
+    state.selectedId = null; state.selectedPhoto = false; state.cropMode = false;
     syncUi(); render();
   }
   function normalizeRecognitionLine(line) {
@@ -528,7 +589,8 @@
       x: (arrowPosition.start.x + arrowPosition.end.x) / 2, y: (arrowPosition.start.y + arrowPosition.end.y) / 2,
       size: .18, layer: arrowPosition.layer, rotation: 0, flipped: false, generated: true,
       userPositioned: false, userCustomized: false, compositionRole: "arrow", customColor: palette().dark });
-    placeGeneratedComposition(state.stickers, layout, state.photoBox);
+    placeComposition(state.stickers, layout, state.photoBox);
+    hasUnsavedWork = true; editRevision++;
     syncUi(); render();
   }
   function addSticker(index) {
@@ -609,20 +671,25 @@
     $("header-actions").hidden = false; $("stage-hint").hidden = false;
     syncUi(); setPanel("layout"); render();
   }
-  function loadPhoto(file) {
+  function loadPhoto(file, confirmedReplace) {
     if (!file || !file.type || file.type.indexOf("image/") !== 0) { toast("请选择图片文件"); return; }
+    if (hasUnsavedWork && !confirmedReplace) {
+      pendingPhotoFile = file;
+      $("replace-confirm").showModal();
+      return;
+    }
     photoSession++;
     var session = photoSession;
     if (generationController) generationController.abort();
     generationController = null;
     $("skip-generation").hidden = true;
-    clearSessionMaterials();
     var reader = new FileReader();
     reader.onload = function () {
       if (session !== photoSession) return;
       var img = new Image();
       img.onload = function () {
         if (session !== photoSession) return;
+        clearSessionMaterials();
         state.photo = img; state.photoName = file.name || "我的照片"; state.photoDataUrl = String(reader.result || ""); state.photoFileSize = file.size || 0; state.photoMimeType = file.type.toLowerCase();
         state.cropMode = false; state.selectedPhoto = false; state.selectedId = null;
         state.hueChoices = extractHues(img); state.hue = state.hueChoices[0]; state.swatch = 0;
@@ -630,6 +697,7 @@
         state.backgroundShape = "circle"; state.backgroundSize = 16; state.backgroundDensity = 23;
         state.focusX = .5; state.focusY = .5; state.cropZoom = 1; state.crop = "free"; state.history = [];
         state.backgroundColor = null; state.patternColor = null;
+        hasUnsavedWork = false;
         $("empty-state").hidden = true;
         $("creation-photo").src = state.photoDataUrl;
         $("creation-status").hidden = true; $("creation-status").textContent = "";
@@ -823,7 +891,7 @@
     var row = 0;
     for (var py = pyStart; py < pyEnd; py += step) {
       for (var px = -size * .55 + (row % 2 ? step * .5 : 0); px < size * .55; px += step) {
-        var radius = step * s.dotSize;
+        var radius = step * clamp(s.dotSize, .08, .34) * .72;
         if (s.fill === "halftone") {
           var dist = Math.sqrt(Math.pow(px / (size * .57), 2) + Math.pow(py / (size * .57), 2));
           radius *= clamp(1.45 - dist, .1, 1.45);
@@ -1030,6 +1098,110 @@
     var showSelection = !state.panel || state.panel === "sticker" || state.panel === "text" || state.selectedPhoto;
     drawScene(ctx, canvas.width, canvas.height, state.photoBox, state.stickers, state.background, showSelection);
     positionContextActions();
+    renderKeyboardTargets();
+  }
+  var restoringKeyboardTarget = false;
+  function canvasObjectLabel(sticker) {
+    if (sticker.text !== undefined) return "文字：" + (sticker.name || "文字块") + "，" + (sticker.text || "空白");
+    if (sticker.arrow) return "手绘箭头";
+    return sticker.name || "贴纸";
+  }
+  function nudgeCanvasObject(targetId, dx, dy, resize) {
+    if (!state.photo) return;
+    remember();
+    if (targetId === "photo") {
+      if (resize) scalePhotoBox(state.photoBox, resize);
+      else {
+        state.photoBox.x = clamp(state.photoBox.x + dx, -.08, 1.08 - state.photoBox.w);
+        state.photoBox.y = clamp(state.photoBox.y + dy, -.08, 1.08 - state.photoBox.h);
+      }
+    } else {
+      var id = Number(targetId.replace("sticker-", ""));
+      var sticker = state.stickers.find(function (item) { return item.id === id; });
+      if (!sticker) return;
+      if (resize) sticker.size = clamp(sticker.size * resize, .07, .78);
+      else if (sticker.arrow) {
+        sticker.arrow.start.x = clamp(sticker.arrow.start.x + dx, .015, .985);
+        sticker.arrow.start.y = clamp(sticker.arrow.start.y + dy, .02, .98);
+        sticker.arrow.end.x = clamp(sticker.arrow.end.x + dx, .015, .985);
+        sticker.arrow.end.y = clamp(sticker.arrow.end.y + dy, .02, .98);
+        sticker.x = (sticker.arrow.start.x + sticker.arrow.end.x) / 2;
+        sticker.y = (sticker.arrow.start.y + sticker.arrow.end.y) / 2;
+        sticker.userPositioned = true;
+      } else {
+        sticker.x = clamp(sticker.x + dx, .015, .985);
+        sticker.y = clamp(sticker.y + dy, .02, .98);
+        sticker.userPositioned = true;
+      }
+    }
+    render();
+  }
+  function renderKeyboardTargets() {
+    var root = $("keyboard-object-targets");
+    if (!root) return;
+    var activeId = document.activeElement && document.activeElement.getAttribute("data-canvas-object-id");
+    root.innerHTML = "";
+    if (!state.photo || !canvas.width || !canvas.height) return;
+    var canvasRect = canvas.getBoundingClientRect(), rootRect = root.getBoundingClientRect();
+    if (!canvasRect.width || !canvasRect.height) return;
+    function addTarget(id, label, rect) {
+      var button = document.createElement("button");
+      button.type = "button"; button.className = "keyboard-object-target";
+      button.setAttribute("data-canvas-object-id", id); button.setAttribute("aria-label", label);
+      button.setAttribute("aria-describedby", "keyboard-object-help");
+      button.style.left = (canvasRect.left - rootRect.left + rect.x) + "px";
+      button.style.top = (canvasRect.top - rootRect.top + rect.y) + "px";
+      button.style.width = Math.max(32, rect.w) + "px"; button.style.height = Math.max(32, rect.h) + "px";
+      button.addEventListener("focus", function () {
+        if (restoringKeyboardTarget) return;
+        if (id === "photo") { state.selectedId = null; state.selectedPhoto = true; }
+        else {
+          state.selectedId = Number(id.replace("sticker-", "")); state.selectedPhoto = false;
+          var selected = selectedSticker();
+          if (selected) setPanel(selected.text !== undefined ? "text" : "sticker");
+        }
+        syncStickerControls(); render();
+      });
+      button.addEventListener("click", function () { button.focus(); });
+      button.addEventListener("keydown", function (event) {
+        var step = event.shiftKey ? .04 : .01;
+        if (event.key === "ArrowLeft" || event.key === "ArrowRight" || event.key === "ArrowUp" || event.key === "ArrowDown") {
+          event.preventDefault();
+          nudgeCanvasObject(id, event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0,
+            event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0, null);
+        } else if (event.key === "+" || event.key === "=") {
+          event.preventDefault(); nudgeCanvasObject(id, 0, 0, 1.05);
+        } else if (event.key === "-") {
+          event.preventDefault(); nudgeCanvasObject(id, 0, 0, .95);
+        } else if ((event.key === "Delete" || event.key === "Backspace") && id !== "photo") {
+          event.preventDefault(); deleteSelectedSticker();
+        }
+      });
+      root.appendChild(button);
+    }
+    var photo = photoRect(canvas.width, canvas.height, state.photoBox);
+    addTarget("photo", "选择照片", { x: photo.x * canvasRect.width / canvas.width, y: photo.y * canvasRect.height / canvas.height,
+      w: photo.w * canvasRect.width / canvas.width, h: photo.h * canvasRect.height / canvas.height });
+    state.stickers.forEach(function (sticker) {
+      var half = stickerHalfSize(sticker, canvas.width), scaleX = canvasRect.width / canvas.width, scaleY = canvasRect.height / canvas.height;
+      var x1, y1, x2, y2;
+      if (sticker.arrow) {
+        x1 = Math.min(sticker.arrow.start.x, sticker.arrow.end.x) * canvasRect.width;
+        x2 = Math.max(sticker.arrow.start.x, sticker.arrow.end.x) * canvasRect.width;
+        y1 = Math.min(sticker.arrow.start.y, sticker.arrow.end.y) * canvasRect.height;
+        y2 = Math.max(sticker.arrow.start.y, sticker.arrow.end.y) * canvasRect.height;
+        addTarget("sticker-" + sticker.id, "选择" + canvasObjectLabel(sticker), { x: x1, y: y1, w: x2 - x1, h: y2 - y1 });
+      } else addTarget("sticker-" + sticker.id, "选择" + canvasObjectLabel(sticker), {
+        x: sticker.x * canvasRect.width - half.x * scaleX, y: sticker.y * canvasRect.height - half.y * scaleY,
+        w: half.x * 2 * scaleX, h: half.y * 2 * scaleY
+      });
+    });
+    if (activeId) {
+      var next = root.querySelector('[data-canvas-object-id="' + activeId + '"]');
+      if (next && document.activeElement !== next) {
+        restoringKeyboardTarget = true; next.focus({ preventScroll: true }); restoringKeyboardTarget = false;
+      }
+    }
   }
   function positionContextActions() {
     var pop = $("context-actions"), s = selectedSticker();
@@ -1091,8 +1263,8 @@
       c.style.height = Math.round(c.height * previewScale) + "px";
       var fullSize = document.createElement("canvas");
       fullSize.width = size[0]; fullSize.height = size[1];
-      var stickers = JSON.parse(JSON.stringify(state.stickers.filter(function (s) { return s.generated; })));
-      placeGeneratedComposition(stickers, name, data.box);
+      var stickers = JSON.parse(JSON.stringify(state.stickers));
+      placeComposition(stickers, name, data.box);
       drawScene(fullSize.getContext("2d"), fullSize.width, fullSize.height, data.box, stickers, state.background, false);
       c.getContext("2d").drawImage(fullSize, 0, 0, c.width, c.height);
     }
@@ -1343,18 +1515,27 @@
     return data;
   }
   async function save() {
-    if (!state.photo) return;
-    drawScene(ctx, canvas.width, canvas.height, state.photoBox, state.stickers, state.background, false);
-    var data;
-    try { data = canvas.toDataURL("image/png"); } catch (e) { render(); toast("图片导出失败，请换一张试试"); return; }
-    render();
-    var tool = window.xhs && window.xhs.miniTool;
-    if (tool && typeof tool.saveImageToPhotosAlbum === "function") {
-      try { await tool.saveImageToPhotosAlbum({ filePath: await mediaPath(data) }); toast("已保存到相册"); }
-      catch (e) { toast("保存失败，请检查相册权限"); }
-    } else {
-      var link = document.createElement("a"); link.href = data; link.download = "松饼.png";
-      document.body.appendChild(link); link.click(); document.body.removeChild(link); toast("图片已导出");
+    if (!state.photo || isSaving) return;
+    isSaving = true;
+    var revisionAtStart = editRevision;
+    var saveButton = $("save-button"); saveButton.disabled = true; saveButton.setAttribute("aria-busy", "true");
+    saveButton.setAttribute("aria-label", "正在保存图片"); saveButton.classList.add("is-saving");
+    try {
+      drawScene(ctx, canvas.width, canvas.height, state.photoBox, state.stickers, state.background, false);
+      var data = canvas.toDataURL("image/png"); render();
+      var tool = window.xhs && window.xhs.miniTool;
+      if (tool && typeof tool.saveImageToPhotosAlbum === "function") {
+        await tool.saveImageToPhotosAlbum({ filePath: await mediaPath(data) }); toast("已保存到相册");
+      } else {
+        var link = document.createElement("a"); link.href = data; link.download = "松饼.png";
+        document.body.appendChild(link); link.click(); document.body.removeChild(link); toast("图片已导出");
+      }
+      hasUnsavedWork = editRevision !== revisionAtStart;
+    } catch (e) {
+      render(); toast(e && e.name === "SecurityError" ? "图片导出失败，请换一张试试" : "保存失败，请检查相册权限后重试");
+    } finally {
+      isSaving = false; saveButton.disabled = false; saveButton.removeAttribute("aria-busy");
+      saveButton.setAttribute("aria-label", "保存图片"); saveButton.classList.remove("is-saving");
     }
   }
 
@@ -1396,6 +1577,7 @@
     var content = $("text-content").value, s = selectedSticker();
     if (s && s.text !== undefined) {
       if (!textInputRemembered) { remember(); textInputRemembered = true; }
+      else { editRevision++; hasUnsavedWork = true; }
       s.text = content; s.draft = !content.trim(); s.userCustomized = !!content.trim();
     }
     state.textDraft = content;
@@ -1417,7 +1599,7 @@
   $("sheet-back").addEventListener("click", function () { setAdvanced(false); });
   $("rechoose-scheme").addEventListener("click", function () { showSchemeScreen(true); });
   $("scheme-next").addEventListener("click", function () {
-    if (schemeReturn) { state.history.push(schemeReturn); if (state.history.length > 30) state.history.shift(); }
+    if (schemeReturn) { state.history.push(schemeReturn); if (state.history.length > 30) state.history.shift(); editRevision++; hasUnsavedWork = true; }
     schemeReturn = null; showEditor();
   });
   $("scheme-back").addEventListener("click", function () {
@@ -1430,11 +1612,12 @@
   bindButtons("format", function (value) {
     if (value === state.format) return;
     remember();
-    var reflow = isDefaultLayout(state.format);
+    var oldFormat = state.format, reflow = isDefaultLayout(state.format);
     state.format = value; sizeCanvas();
     if (reflow) reflowDefaultLayout(value);
-    else if (state.crop !== "free") reshapePhotoBox(cropAspect(state.crop));
+    else fitCompositionToFormat(oldFormat, value);
     syncUi(); render();
+    if (!reflow) toast("已按比例适配画幅，可继续微调");
   });
   bindButtons("crop", setCrop);
   $("sticker-shape").addEventListener("change", function () { var s = selectedSticker(); if (!s) return; remember(); s.shape = this.value; s.userCustomized = true; syncStickerControls(); render(); });
@@ -1446,6 +1629,7 @@
     input.addEventListener("input", function () {
       var s = selectedSticker(); if (!s) return;
       if (!changing) { remember(); changing = true; }
+      editRevision++; hasUnsavedWork = true;
       s[field] = Number(input.value) / divisor; s.userCustomized = true; $(id + "-value").textContent = input.value; render();
     });
     input.addEventListener("change", function () { changing = false; });
@@ -1456,6 +1640,7 @@
     input.addEventListener("pointerdown", function () { remember(); changing = true; });
     input.addEventListener("input", function () {
       if (!changing) { remember(); changing = true; }
+      editRevision++; hasUnsavedWork = true;
       state[field] = Number(input.value);
       $(id + "-value").textContent = input.value;
       render(); renderPatternTiles(); renderLayoutTiles();
@@ -1467,7 +1652,7 @@
   function bindColor(id, apply) {
     var input = $(id), changing = false;
     input.addEventListener("pointerdown", function () { remember(); changing = true; });
-    input.addEventListener("input", function () { if (!changing) { remember(); changing = true; } apply(input.value); render(); renderLayoutTiles(); renderPatternTiles(); renderPresetTiles(); });
+    input.addEventListener("input", function () { if (!changing) { remember(); changing = true; } editRevision++; hasUnsavedWork = true; apply(input.value); render(); renderLayoutTiles(); renderPatternTiles(); renderPresetTiles(); });
     input.addEventListener("change", function () { changing = false; });
   }
   bindColor("background-color", function (value) { state.backgroundColor = value; });
@@ -1477,6 +1662,12 @@
   $("save-button").addEventListener("click", save);
   $("recognition-cancel").addEventListener("click", function () { $("recognition-consent").close(); state.initialRecognition = false; });
   $("recognition-confirm").addEventListener("click", function () { $("recognition-consent").close(); recognizePhoto(); });
+  $("continue-editing").addEventListener("click", function () { pendingPhotoFile = null; $("replace-confirm").close(); });
+  $("discard-work").addEventListener("click", function () {
+    var file = pendingPhotoFile; pendingPhotoFile = null; $("replace-confirm").close();
+    if (file) loadPhoto(file, true);
+  });
+  $("replace-confirm").addEventListener("cancel", function () { pendingPhotoFile = null; });
   ["photo-input", "replace-photo-input"].forEach(function (id) {
     $(id).addEventListener("change", function () { if (this.files && this.files[0]) loadPhoto(this.files[0]); this.value = ""; });
   });

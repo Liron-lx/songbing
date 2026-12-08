@@ -399,6 +399,50 @@ body { background: #f7f6f3; }
 }
 @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
 
+/* Welcome screen follows the pared-back mascot-led reference. */
+.main-stage { padding: 0; }
+.empty-state { padding: 24px; }
+.empty-graphic {
+  display: grid;
+  width: 190px;
+  height: 150px;
+  place-items: center;
+  margin: 0 0 46px;
+  transform: none;
+}
+.welcome-mascot { display: block; width: 184px; height: 148px; object-fit: contain; }
+.empty-graphic { transform: translateY(50px); }
+.empty-state h1 {
+  margin: 0;
+  color: #211e1b;
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1.55;
+  letter-spacing: .02em;
+  transform: translateY(20px);
+}
+.empty-state h1::after { display: none; }
+.start-button {
+  min-width: 162px;
+  min-height: 44px;
+  margin-top: 56px;
+  padding: 10px 16px;
+  border-radius: 0;
+  border: 1px solid #70675f;
+  background: #fff;
+  color: #282522;
+  font-size: 14px;
+  font-weight: 600;
+  transform: translateY(20px);
+}
+.start-button svg { width: 18px; height: 18px; margin-left: 14px; color: #6d5a4d; }
+@media (max-height: 710px) {
+  .empty-graphic { width: 150px; height: 118px; margin-bottom: 38px; transform: none; }
+  .welcome-mascot { width: 148px; height: 118px; }
+  .empty-state h1 { font-size: 25px; }
+  .start-button { margin-top: 32px; }
+}
+
 /* Content-sized editor sheet: short tools stay compact; long tools scroll. */
 .app { height: var(--app-height, 100dvh); }
 body { overflow: hidden; }
@@ -430,12 +474,19 @@ body { overflow: hidden; }
 .text-editor textarea::placeholder { color: #968b82; }
 .option-select { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 38px; color: #7d6a5d; font-size: 11px; }
 .option-select select {
-  width: min(68%, 220px);
+  width: min(44%, 156px);
+  min-width: 128px;
   min-height: 34px;
-  padding: 5px 30px 5px 10px;
+  padding: 5px 34px 5px 12px;
   border: 1px solid #dedad4;
   border-radius: 2px;
-  background: #fff;
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: #fff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9' fill='none'%3E%3Cpath d='m1 1.5 6 6 6-6' stroke='%236d5a4d' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 12px 8px;
   color: #292521;
   font: inherit;
 }
@@ -535,3 +586,38 @@ body { overflow: hidden; }
 .selection-more-menu button:active { background: #ffffff20; }
 .selection-more-menu button:disabled { opacity: .4; }
 .context-actions.is-arrow .selection-rotate { display: none; }
+
+/* Keyboard users can focus and move every canvas object without changing touch behavior. */
+.keyboard-object-targets { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+.keyboard-object-target {
+  position: absolute; min-width: 32px; min-height: 32px; padding: 0;
+  border: 1px solid transparent; background: transparent; color: transparent;
+  opacity: .01; pointer-events: none; touch-action: none;
+}
+.keyboard-object-target:focus-visible {
+  z-index: 7; opacity: 1; border-color: #d65649;
+  outline: 2px solid #d65649; outline-offset: 2px;
+  background: #ffffff18;
+}
+.visually-hidden {
+  position: absolute !important; width: 1px !important; height: 1px !important;
+  padding: 0 !important; margin: -1px !important; overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important;
+}
+.replace-confirm {
+  width: min(390px, calc(100vw - 32px)); max-height: calc(100dvh - 32px);
+  padding: 25px 24px 22px; overflow-y: auto; border: 1px solid #d9d4ce;
+  border-radius: 4px; background: #fff; color: #292521; box-shadow: 0 12px 40px #261d1724;
+}
+.replace-confirm::backdrop { background: #26211db0; }
+.replace-confirm h2 {
+  margin: 0 0 8px; color: #292521; font-family: "STKaiti", "KaiTi", "Kaiti SC", "Songti SC", serif;
+  font-size: 24px; font-weight: 500; line-height: 1.35; letter-spacing: .04em;
+}
+.replace-confirm p { margin: 0; color: #716b65; font-size: 13px; line-height: 1.7; }
+.replace-confirm .consent-actions { margin-top: 18px; }
+.consent-privacy a { color: #684c3b; text-decoration: underline; text-underline-offset: 2px; }
+.save-button:disabled { opacity: .55; cursor: wait; }
+.save-button.is-saving svg { animation: save-spin .8s linear infinite; transform-origin: 50% 50%; }
+@keyframes save-spin { to { transform: rotate(360deg); } }
+@media (max-width: 360px) { .replace-confirm { padding: 22px 19px 19px; } }

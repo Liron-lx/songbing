@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#fffefc" />
   <title>松饼</title>
-  <link rel="stylesheet" href="./styles.css?v=19" />
+  <link rel="stylesheet" href="./styles.css?v=21" />
   <script src="./assets/scrapbook/catalog.js?v=2" defer></script>
   <script src="./assets/generated-materials/catalog.js?v=1" defer></script>
   <script src="./material-sheet.js?v=1" defer></script>
   <script src="./ai-config.js?v=4" defer></script>
-  <script src="./app.js?v=24" defer></script>
+  <script src="./app.js?v=26" defer></script>
 </head>
 <body>
   <div class="app" id="app">
@@ -24,7 +24,8 @@
 
     <main class="main-stage" id="main-stage">
       <div class="canvas-wrap" id="canvas-wrap">
-        <canvas id="art-canvas" width="720" height="960" aria-label="拼贴作品画布"></canvas>
+        <canvas id="art-canvas" width="720" height="960" aria-label="拼贴作品预览" aria-describedby="keyboard-object-help"></canvas>
+        <div id="keyboard-object-targets" class="keyboard-object-targets" role="group" aria-label="画布对象"></div>
         <div id="context-actions" class="context-actions" hidden>
           <div id="sticker-actions" class="sticker-selection-controls" hidden>
             <button class="selection-control selection-edit" data-action="edit" type="button" aria-label="编辑贴纸" title="编辑"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 16.8 0 3.2 3.2 0L19 8.2 15.8 5 4 16.8Z"/><path d="m13.8 7 3.2 3.2"/></svg></button>
@@ -48,7 +49,7 @@
           <button class="is-active" data-crop="free" type="button">自由</button><button data-crop="original" type="button">原图</button><button data-crop="square" type="button">1:1</button><button data-crop="portrait" type="button">3:4</button><button data-crop="wide" type="button">16:9</button>
         </div>
         <div class="empty-state" id="empty-state">
-          <div class="empty-graphic" aria-hidden="true"><span class="sample-paper"></span><span class="sample-photo"></span><span class="sample-tape"></span><span class="sample-spark">✳</span><span class="sample-caption">a little day</span></div>
+          <div class="empty-graphic"><img class="welcome-mascot" src="./assets/songbing-logo.svg?v=6" alt="松饼" /></div>
           <h1>把喜欢的照片，<br />拼成一页手帐。</h1>
           <label id="start-button" class="start-button file-picker">选择一张照片 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg><input id="photo-input" type="file" accept="image/*" aria-label="选择照片" /></label>
         </div>
@@ -147,7 +148,7 @@
             <div class="selected-line"><span id="selected-sticker-name">已选素材</span><span>拖动 · 双指缩放</span></div>
             <label class="option-select"><span>形状</span><select id="sticker-shape" aria-label="贴纸形状"><option value="star">五角星</option><option value="sparkle">四角星</option><option value="star8">八角星</option><option value="heart">爱心</option><option value="circle">圆形</option><option value="patch">方形</option><option value="ribbon">斜贴</option><option value="question">问号</option></select></label>
             <label class="option-select"><span>样式</span><select id="sticker-fill" aria-label="贴纸样式"><option value="dots">波点</option><option value="halftone">半调</option><option value="stars">星星</option><option value="hearts">爱心</option><option value="solid">纯色</option></select></label>
-            <label class="range-row"><span>图案大小</span><input id="dot-size" type="range" min="8" max="55" value="30" aria-label="贴纸图案大小" /><output id="dot-size-value">30</output></label>
+            <label class="range-row"><span>图案大小</span><input id="dot-size" type="range" min="8" max="34" value="18" aria-label="贴纸图案大小" /><output id="dot-size-value">18</output></label>
             <label class="range-row"><span>密度</span><input id="dot-density" type="range" min="8" max="28" value="17" aria-label="贴纸图案密度" /><output id="dot-density-value">17</output></label>
             <div class="sticker-color-row"><span class="mini-label">颜色</span><div class="sticker-swatches" role="group" aria-label="推荐颜色"><button class="sticker-swatch is-active" data-sticker-color="main" type="button" aria-label="照片主色"></button><button class="sticker-swatch" data-sticker-color="accent" type="button" aria-label="照片点缀色"></button><button class="sticker-swatch" data-sticker-color="dark" type="button" aria-label="照片深色"></button><button class="sticker-swatch" data-sticker-color="soft" type="button" aria-label="照片浅色"></button><button class="sticker-swatch" data-sticker-color="pattern" type="button" aria-label="背景图案色"></button></div></div>
           </div>
@@ -179,10 +180,16 @@
     <dialog id="recognition-consent" class="recognition-consent" aria-labelledby="recognition-consent-title">
       <div class="consent-kicker"><span aria-hidden="true">✳</span> 照片使用说明</div>
       <h2 id="recognition-consent-title">用这张照片开始？</h2>
-      <p class="consent-intro">确认后，照片会用于识别内容；识别结果和配色会用于生成手帐素材。</p>
-      <p class="consent-privacy">松饼不会保存或公开这张照片。</p>
+      <p class="consent-intro">确认后，照片会经松饼当前部署的服务端转发至阿里云百炼 Qwen 识图；识图摘要和照片主色会经同一服务端发送至 OpenAI 图像服务生成素材，原图不会发送给 OpenAI。</p>
+      <p class="consent-privacy">请只选择你愿意交由这些服务处理的照片。查看 <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer">Vercel 隐私说明</a>、<a href="https://www.alibabacloud.com/help/zh/model-studio/data-retention-policy" target="_blank" rel="noopener noreferrer">阿里云数据保留说明</a> 与 <a href="https://developers.openai.com/api/docs/guides/your-data" target="_blank" rel="noopener noreferrer">OpenAI 数据使用说明</a>。</p>
       <div class="consent-actions"><button id="recognition-cancel" class="consent-cancel" type="button">取消</button><button id="recognition-confirm" class="consent-confirm" type="button">识别并生成</button></div>
     </dialog>
+    <dialog id="replace-confirm" class="replace-confirm" aria-labelledby="replace-confirm-title">
+      <h2 id="replace-confirm-title">更换照片？</h2>
+      <p>当前作品的编辑状态会被丢弃；已经导出的图片不会受影响。</p>
+      <div class="consent-actions"><button id="continue-editing" class="consent-cancel" type="button">继续编辑</button><button id="discard-work" class="consent-confirm" type="button">放弃更改</button></div>
+    </dialog>
+    <p id="keyboard-object-help" class="visually-hidden">按 Tab 逐个选择画布对象；方向键移动，Shift 加方向键可快速移动，加号和减号调整大小，Delete 删除所选素材。</p>
     <div id="toast" class="toast" role="status" aria-live="polite"></div>
   </div>
 </body>
